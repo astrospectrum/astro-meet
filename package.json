@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "start": "npm run dev",
-    "dev": "sh -c 'trap \"kill 0\" INT TERM EXIT; npm run start:dev --prefix backend & npm start --prefix frontend & wait'"
+    "dev": "sh -c 'trap \"kill 0\" INT TERM EXIT; npm run start:dev --prefix backend & npm start --prefix frontend & wait'",
+    "build": "npm run build --prefix backend && npm run build --prefix frontend"
   }
 }

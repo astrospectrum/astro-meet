@@ -3,6 +3,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
+exports.createApp = createApp;
 require("dotenv/config");
 const core_1 = require("@nestjs/core");
 const cookie_parser_1 = __importDefault(require("cookie-parser"));
@@ -32,12 +33,13 @@ function validateEnv() {
         port,
     };
 }
-async function bootstrap() {
+async function createApp() {
     const { frontendOrigin, port } = validateEnv();
     const app = await core_1.NestFactory.create(app_module_1.AppModule, {
         rawBody: true,
     });
-    if (process.env.NODE_ENV === 'production') {
+    app.setGlobalPrefix('api');
+    if (process.env.NODE_ENV === 'production' || process.env.VERCEL) {
         app.set('trust proxy', 1);
     }
     app.useBodyParser('json', {
@@ -55,7 +57,9 @@ async function bootstrap() {
             req.method === 'PUT' ||
             req.method === 'PATCH' ||
             req.method === 'DELETE';
-        if (isStateChanging && path !== '/rooms/webhook') {
+        if (isStateChanging &&
+            path !== '/api/rooms/webhook' &&
+            path !== '/rooms/webhook') {
             const originHeader = req.headers.origin;
             const normalizedOrigin = typeof originHeader === 'string'
                 ? originHeader.replace(/\/+$/, '')
@@ -67,7 +71,13 @@ async function bootstrap() {
         }
         next();
     });
+    return { app, port };
+}
+async function bootstrap() {
+    const { app, port } = await createApp();
     await app.listen(port);
 }
-void bootstrap();
+if (require.main === module && !process.env.VERCEL) {
+    void bootstrap();
+}
 //# sourceMappingURL=main.js.map

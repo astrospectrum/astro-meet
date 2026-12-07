@@ -34,14 +34,19 @@ function validateEnv(): { frontendOrigin: string; port: number } {
   };
 }
 
-async function bootstrap(): Promise<void> {
+export async function createApp(): Promise<{
+  app: NestExpressApplication;
+  port: number;
+}> {
   const { frontendOrigin, port } = validateEnv();
 
   const app = await NestFactory.create<NestExpressApplication>(AppModule, {
     rawBody: true,
   });
 
-  if (process.env.NODE_ENV === 'production') {
+  app.setGlobalPrefix('api');
+
+  if (process.env.NODE_ENV === 'production' || process.env.VERCEL) {
     app.set('trust proxy', 1);
   }
 
@@ -65,7 +70,11 @@ async function bootstrap(): Promise<void> {
       req.method === 'PATCH' ||
       req.method === 'DELETE';
 
-    if (isStateChanging && path !== '/rooms/webhook') {
+    if (
+      isStateChanging &&
+      path !== '/api/rooms/webhook' &&
+      path !== '/rooms/webhook'
+    ) {
       const originHeader = req.headers.origin;
       const normalizedOrigin =
         typeof originHeader === 'string'
@@ -80,7 +89,14 @@ async function bootstrap(): Promise<void> {
     next();
   });
 
+  return { app, port };
+}
+
+async function bootstrap(): Promise<void> {
+  const { app, port } = await createApp();
   await app.listen(port);
 }
 
-void bootstrap();
+if (require.main === module && !process.env.VERCEL) {
+  void bootstrap();
+}

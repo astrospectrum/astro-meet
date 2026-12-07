@@ -37,6 +37,19 @@ npm start
 
 (or `npm run dev`)
 
+## 5. Deploy as a Single Project on Vercel
+
+1. Import the **root** repository directory in Vercel (leave Root Directory blank / `.`).
+2. Add these Environment Variables in Vercel Project Settings:
+   - `DATABASE_URL`
+   - `GOOGLE_CLIENT_ID`
+   - `LIVEKIT_URL`
+   - `LIVEKIT_API_KEY`
+   - `LIVEKIT_API_SECRET`
+   - `FRONTEND_URL` (your Vercel URL, e.g. `https://your-app.vercel.app`)
+   - `NODE_ENV=production`
+3. Deploy — `vercel.json` builds both `backend/` and `frontend/`, serves the Angular app at `/`, and routes `/api/*` to the NestJS serverless function in `api/index.ts`.
+
 Or start them separately:
 
 Backend (NestJS 11):

@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "ng": "ng",
-    "prestart": "node -e \"const fs=require('fs');const raw=fs.existsSync('.env')?fs.readFileSync('.env','utf8'):'';const get=(k)=>{const m=raw.match(new RegExp('^'+k+'=(.*)$','m'));return m?m[1].trim():'';};const out='export const env = { apiUrl: ' + JSON.stringify(get('API_URL')||'http://localhost:3000') + ', googleClientId: ' + JSON.stringify(get('GOOGLE_CLIENT_ID')) + ' };\\n';fs.writeFileSync('src/app/core/env.ts',out);\"",
+    "prestart": "node -e \"const fs=require('fs');const raw=fs.existsSync('.env')?fs.readFileSync('.env','utf8'):'';const get=(k)=>{if(process.env[k])return process.env[k].trim();const m=raw.match(new RegExp('^'+k+'=(.*)$','m'));return m?m[1].trim():'';};const fallbackApi=process.env.VERCEL?'/api':'http://localhost:3000/api';const out='export const env = { apiUrl: ' + JSON.stringify(get('API_URL')||fallbackApi) + ', googleClientId: ' + JSON.stringify(get('GOOGLE_CLIENT_ID')) + ' };\\n';fs.writeFileSync('src/app/core/env.ts',out);\"",
     "start": "ng serve",
     "prebuild": "npm run prestart",
     "build": "ng build",
