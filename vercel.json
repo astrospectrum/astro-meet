@@ -3,7 +3,7 @@
   "services": {
     "backend": {
       "root": "backend",
-      "entrypoint": "dist/bundle.js",
+      "entrypoint": "dist/main.js",
       "buildCommand": "npm run build"
     },
     "frontend": {
