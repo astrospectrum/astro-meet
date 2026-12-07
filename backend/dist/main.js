@@ -6,7 +6,8 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.createApp = createApp;
 if (!process.env.VERCEL) {
     try {
-        require('dotenv/config');
+        const dotenvModule = 'dotenv';
+        require(dotenvModule).config();
     }
     catch {
     }

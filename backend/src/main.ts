@@ -1,6 +1,7 @@
 if (!process.env.VERCEL) {
   try {
-    require('dotenv/config');
+    const dotenvModule = 'dotenv';
+    (require(dotenvModule) as { config: () => void }).config();
   } catch {
   }
 }
