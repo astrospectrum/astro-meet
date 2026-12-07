@@ -77,7 +77,5 @@ async function bootstrap() {
     const { app, port } = await createApp();
     await app.listen(port);
 }
-if (require.main === module && !process.env.VERCEL) {
-    void bootstrap();
-}
+void bootstrap();
 //# sourceMappingURL=main.js.map

@@ -97,6 +97,4 @@ async function bootstrap(): Promise<void> {
   await app.listen(port);
 }
 
-if (require.main === module && !process.env.VERCEL) {
-  void bootstrap();
-}
+void bootstrap();
