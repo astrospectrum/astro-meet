@@ -67,35 +67,38 @@ export class VideoTrackDirective {
 
       @if (loading()) {
         <div class="flex-1 flex items-center justify-center">
-          <div class="bg-white border border-[#E2E8F0] rounded-lg px-6 py-5 text-sm text-slate-600">
+          <div class="bg-white border border-[#E2DFD7] rounded-2xl px-7 py-5 text-sm font-mono text-[#5B616E]">
             Connecting to room...
           </div>
         </div>
       } @else if (requiresAuth()) {
         <div class="flex-1 flex items-center justify-center">
-          <div class="w-full max-w-sm bg-white border border-[#E2E8F0] rounded-lg p-6">
-            <h1 class="text-base font-semibold text-[#0F172A]">
+          <div class="w-full max-w-sm bg-white border border-[#E2DFD7] rounded-2xl p-7">
+            <div class="text-[10px] font-mono uppercase tracking-[0.22em] text-[#5B616E]">
+              Private Room
+            </div>
+            <h1 class="mt-2 text-xl font-semibold tracking-tight text-[#0A0C10]">
               Sign in to join this call
             </h1>
-            <p class="mt-1.5 text-sm text-slate-600">
+            <p class="mt-1.5 text-sm text-[#5B616E] leading-relaxed">
               Private video calls require a verified Google account.
             </p>
             @if (auth.error()) {
-              <div class="mt-3 p-2.5 text-xs text-red-700 bg-red-50 border border-red-200 rounded">
+              <div class="mt-4 p-3 text-xs text-red-700 bg-red-50 border border-red-200 rounded-lg">
                 {{ auth.error() }}
               </div>
             }
-            <div class="mt-5 flex flex-col items-start gap-4">
+            <div class="mt-6 flex flex-col items-start gap-4">
               @if (hasGoogleClientId) {
                 <div appGoogleSignIn [width]="240"></div>
               } @else {
-                <div class="text-xs text-slate-500">
-                  Configure googleClientId in environment.ts to sign in.
+                <div class="text-xs text-[#5B616E]">
+                  Configure GOOGLE_CLIENT_ID in frontend/.env to sign in.
                 </div>
               }
               <a
                 routerLink="/app"
-                class="text-xs text-slate-600 hover:text-[#0F172A]"
+                class="text-xs font-mono uppercase tracking-wider text-[#5B616E] hover:text-[#0A0C10]"
               >
                 Back to Home
               </a>
@@ -104,159 +107,173 @@ export class VideoTrackDirective {
         </div>
       } @else if (error()) {
         <div class="flex-1 flex items-center justify-center">
-          <div class="w-full max-w-md bg-white border border-red-300 rounded-lg p-6">
-            <h1 class="text-base font-semibold text-[#0F172A]">
+          <div class="w-full max-w-md bg-white border border-red-300 rounded-2xl p-7">
+            <div class="text-[10px] font-mono uppercase tracking-[0.22em] text-red-600">
+              Connection Error
+            </div>
+            <h1 class="mt-2 text-xl font-semibold tracking-tight text-[#0A0C10]">
               Unable to join room
             </h1>
             <p class="mt-1.5 text-sm text-red-700">
               {{ error() }}
             </p>
-            <div class="mt-5">
+            <div class="mt-6">
               <a
                 routerLink="/app"
-                class="inline-block px-4 py-2 text-xs font-medium bg-[#0F172A] text-white rounded-md hover:bg-slate-800"
+                class="inline-flex items-center gap-2 px-5 py-2.5 text-xs font-mono uppercase tracking-[0.14em] bg-[#0A0C10] text-[#F6F5F1] rounded-full hover:bg-slate-800"
               >
-                Back to Home
+                <span>Back to Home</span>
+                <span>→</span>
               </a>
             </div>
           </div>
         </div>
       } @else {
         @if (roomInfo(); as info) {
-          <header class="bg-white border border-[#E2E8F0] rounded-lg px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-          <div class="flex items-center gap-3 min-w-0">
-            <span class="px-2 py-0.5 text-[11px] font-mono uppercase tracking-wider border border-[#E2E8F0] rounded text-slate-600">
-              {{ info.type === 'broadcast' ? 'Broadcast' : 'Private Call' }}
-            </span>
-            <h1 class="text-sm font-semibold text-[#0F172A] truncate">
-              {{ info.title || info.code }}
-            </h1>
-            <span class="text-xs font-mono text-slate-500">
-              {{ info.code }}
-            </span>
-          </div>
+          <header class="bg-white border border-[#E2DFD7] rounded-2xl px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-1 text-[10px] font-mono uppercase tracking-[0.18em] bg-[#F6F5F1] border border-[#E2DFD7] rounded-full text-[#0A0C10]">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                <span>{{ info.type === 'broadcast' ? 'Broadcast' : 'Private Call' }}</span>
+              </span>
+              <h1 class="text-sm font-semibold tracking-tight text-[#0A0C10] truncate">
+                {{ info.title || info.code }}
+              </h1>
+              <span class="px-2.5 py-0.5 text-[11px] font-mono text-[#5B616E] bg-[#F6F5F1] rounded-md">
+                {{ info.code }}
+              </span>
+            </div>
 
-          @if (needsAudioUnlock()) {
-            <button
-              type="button"
-              (click)="unlockAudio()"
-              class="px-3 py-1.5 text-xs font-medium bg-[#0F172A] text-white rounded-md hover:bg-slate-800 cursor-pointer"
-            >
-              Click to unmute audio
-            </button>
-          }
-        </header>
-
-        @if (mediaError()) {
-          <div class="mt-3 px-4 py-2.5 text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg">
-            {{ mediaError() }}
-          </div>
-        }
-
-        <div class="flex-1 mt-4 flex flex-col">
-          @if (info.type === 'call') {
-            <div [class]="callGridClass()">
-              @for (tile of tiles(); track tile.identity) {
-                <div class="relative bg-slate-900 border border-[#E2E8F0] rounded-lg overflow-hidden aspect-video flex items-center justify-center">
-                  @if (tile.videoTrack) {
-                    <video
-                      [appVideoTrack]="tile.videoTrack"
-                      autoplay
-                      playsinline
-                      [muted]="tile.isLocal"
-                      class="w-full h-full object-cover"
-                    ></video>
-                  } @else {
-                    <div class="w-14 h-14 rounded-full bg-slate-800 border border-slate-700 text-white text-lg font-semibold flex items-center justify-center">
-                      {{ tile.name.slice(0, 1).toUpperCase() }}
-                    </div>
-                  }
-
-                  <div class="absolute bottom-2.5 left-2.5 px-2.5 py-1 bg-white border border-[#E2E8F0] rounded text-xs font-medium text-[#0F172A] flex items-center gap-2">
-                    <span>{{ tile.isLocal ? tile.name + ' (You)' : tile.name }}</span>
-                    @if (tile.isAudioMuted) {
-                      <span class="text-[10px] font-mono text-slate-500">Muted</span>
-                    }
-                  </div>
-                </div>
+            <div class="flex items-center gap-3">
+              @if (info.type === 'call') {
+                <span class="text-[11px] font-mono uppercase tracking-wider text-[#5B616E]">
+                  {{ tiles().length }} in call
+                </span>
+              }
+              @if (needsAudioUnlock()) {
+                <button
+                  type="button"
+                  (click)="unlockAudio()"
+                  class="px-4 py-1.5 text-xs font-mono uppercase tracking-[0.12em] bg-[#0A0C10] text-[#F6F5F1] rounded-full hover:bg-slate-800 cursor-pointer"
+                >
+                  Click to unmute audio
+                </button>
               }
             </div>
-          } @else {
-            <div class="flex-1 bg-slate-900 border border-[#E2E8F0] rounded-lg overflow-hidden flex items-center justify-center min-h-[340px] relative">
-              @if (hostTile(); as host) {
-                @if (host.videoTrack) {
-                  <video
-                    [appVideoTrack]="host.videoTrack"
-                    autoplay
-                    playsinline
-                    [muted]="host.isLocal"
-                    class="w-full h-full max-h-[72vh] object-contain"
-                  ></video>
-                } @else {
-                  <div class="text-center text-slate-300 px-6">
-                    <div class="w-16 h-16 mx-auto rounded-full bg-slate-800 border border-slate-700 text-white text-xl font-semibold flex items-center justify-center">
-                      {{ host.name.slice(0, 1).toUpperCase() }}
+          </header>
+
+          @if (mediaError()) {
+            <div class="mt-3 px-4 py-2.5 text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-xl">
+              {{ mediaError() }}
+            </div>
+          }
+
+          <div class="flex-1 mt-4 flex flex-col">
+            @if (info.type === 'call') {
+              <div [class]="callGridClass()">
+                @for (tile of tiles(); track tile.identity) {
+                  <div class="relative bg-[#0B0D11] border border-slate-800 rounded-2xl overflow-hidden aspect-video flex items-center justify-center">
+                    @if (tile.videoTrack) {
+                      <video
+                        [appVideoTrack]="tile.videoTrack"
+                        autoplay
+                        playsinline
+                        [muted]="tile.isLocal"
+                        class="w-full h-full object-cover"
+                      ></video>
+                    } @else {
+                      <div class="w-16 h-16 rounded-full bg-slate-800 border border-slate-700 text-white text-xl font-semibold flex items-center justify-center">
+                        {{ tile.name.slice(0, 1).toUpperCase() }}
+                      </div>
+                    }
+
+                    <div class="absolute bottom-3 left-3 px-3 py-1.5 bg-white border border-[#E2DFD7] rounded-full text-xs font-medium text-[#0A0C10] flex items-center gap-2">
+                      <span>{{ tile.isLocal ? tile.name + ' (You)' : tile.name }}</span>
+                      @if (tile.isAudioMuted) {
+                        <span class="text-[10px] font-mono uppercase text-[#5B616E]">Muted</span>
+                      }
                     </div>
-                    <p class="mt-3 text-sm">{{ host.name }} · Camera off</p>
                   </div>
                 }
+              </div>
+            } @else {
+              <div class="flex-1 bg-[#0B0D11] border border-slate-800 rounded-2xl overflow-hidden flex items-center justify-center min-h-[380px] relative">
+                @if (hostTile(); as host) {
+                  @if (host.videoTrack) {
+                    <video
+                      [appVideoTrack]="host.videoTrack"
+                      autoplay
+                      playsinline
+                      [muted]="host.isLocal"
+                      class="w-full h-full max-h-[72vh] object-contain"
+                    ></video>
+                  } @else {
+                    <div class="text-center text-slate-300 px-6">
+                      <div class="w-18 h-18 mx-auto rounded-full bg-slate-800 border border-slate-700 text-white text-xl font-semibold flex items-center justify-center">
+                        {{ host.name.slice(0, 1).toUpperCase() }}
+                      </div>
+                      <p class="mt-3 text-sm font-mono text-slate-400">{{ host.name }} · Camera off</p>
+                    </div>
+                  }
+                } @else {
+                  <div class="text-sm font-mono text-slate-400">
+                    Waiting for host stream...
+                  </div>
+                }
+              </div>
+            }
+          </div>
+
+          <footer class="mt-4 flex justify-center">
+            <div class="bg-white border border-[#E2DFD7] rounded-full px-3 py-2 flex flex-wrap items-center justify-center gap-2 shadow-sm">
+              @if (canPublish()) {
+                <button
+                  type="button"
+                  (click)="toggleMic()"
+                  class="px-4 py-2 text-xs font-mono uppercase tracking-[0.12em] bg-[#F6F5F1] border border-[#E2DFD7] rounded-full text-[#0A0C10] hover:border-[#0A0C10] transition-colors cursor-pointer"
+                >
+                  {{ micEnabled() ? 'Mute' : 'Unmute' }}
+                </button>
+
+                <button
+                  type="button"
+                  (click)="toggleCam()"
+                  class="px-4 py-2 text-xs font-mono uppercase tracking-[0.12em] bg-[#F6F5F1] border border-[#E2DFD7] rounded-full text-[#0A0C10] hover:border-[#0A0C10] transition-colors cursor-pointer"
+                >
+                  {{ camEnabled() ? 'Camera Off' : 'Camera On' }}
+                </button>
+              }
+
+              @if (info.type === 'call' || isHost()) {
+                <button
+                  type="button"
+                  (click)="copyCode()"
+                  class="px-4 py-2 text-xs font-mono uppercase tracking-[0.12em] bg-[#F6F5F1] border border-[#E2DFD7] rounded-full text-[#0A0C10] hover:border-[#0A0C10] transition-colors cursor-pointer"
+                >
+                  {{ copied() ? 'Copied' : 'Copy Code' }}
+                </button>
+              }
+
+              @if (info.type === 'broadcast' && isHost()) {
+                <button
+                  type="button"
+                  (click)="endBroadcast()"
+                  [disabled]="ending()"
+                  class="px-5 py-2 text-xs font-mono uppercase tracking-[0.12em] bg-red-600 text-white rounded-full hover:bg-red-700 disabled:opacity-50 transition-colors cursor-pointer"
+                >
+                  {{ ending() ? 'Ending...' : 'End Broadcast' }}
+                </button>
               } @else {
-                <div class="text-sm text-slate-400">
-                  Waiting for host stream...
-                </div>
+                <button
+                  type="button"
+                  (click)="leaveRoom()"
+                  class="px-5 py-2 text-xs font-mono uppercase tracking-[0.12em] bg-[#0A0C10] text-[#F6F5F1] rounded-full hover:bg-slate-800 transition-colors cursor-pointer"
+                >
+                  Leave
+                </button>
               }
             </div>
-          }
-        </div>
-
-        <footer class="mt-4 bg-white border border-[#E2E8F0] rounded-lg px-4 py-3 flex flex-wrap items-center justify-center gap-2.5">
-          @if (canPublish()) {
-            <button
-              type="button"
-              (click)="toggleMic()"
-              class="px-4 py-2 text-xs font-medium bg-white border border-[#E2E8F0] rounded-md text-[#0F172A] hover:bg-slate-50 cursor-pointer"
-            >
-              {{ micEnabled() ? 'Mute' : 'Unmute' }}
-            </button>
-
-            <button
-              type="button"
-              (click)="toggleCam()"
-              class="px-4 py-2 text-xs font-medium bg-white border border-[#E2E8F0] rounded-md text-[#0F172A] hover:bg-slate-50 cursor-pointer"
-            >
-              {{ camEnabled() ? 'Camera Off' : 'Camera On' }}
-            </button>
-          }
-
-          @if (info.type === 'call' || isHost()) {
-            <button
-              type="button"
-              (click)="copyCode()"
-              class="px-4 py-2 text-xs font-medium bg-white border border-[#E2E8F0] rounded-md text-[#0F172A] hover:bg-slate-50 cursor-pointer"
-            >
-              {{ copied() ? 'Copied' : 'Copy Code' }}
-            </button>
-          }
-
-          @if (info.type === 'broadcast' && isHost()) {
-            <button
-              type="button"
-              (click)="endBroadcast()"
-              [disabled]="ending()"
-              class="px-4 py-2 text-xs font-medium bg-red-600 text-white rounded-md hover:bg-red-700 disabled:opacity-50 cursor-pointer"
-            >
-              {{ ending() ? 'Ending...' : 'End Broadcast' }}
-            </button>
-          } @else {
-            <button
-              type="button"
-              (click)="leaveRoom()"
-              class="px-4 py-2 text-xs font-medium bg-[#0F172A] text-white rounded-md hover:bg-slate-800 cursor-pointer"
-            >
-              Leave
-            </button>
-          }
-        </footer>
+          </footer>
         }
       }
     </div>
