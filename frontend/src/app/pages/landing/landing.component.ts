@@ -7,6 +7,7 @@ import {
   PLATFORM_ID,
   afterNextRender,
   inject,
+  signal,
   viewChild,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
@@ -19,99 +20,107 @@ import { MascotStageComponent } from './mascot-stage.component';
   imports: [RouterLink, MascotStageComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div #root class="min-h-screen bg-white text-[#0F172A]">
-      <header class="sticky top-0 z-40 bg-white/90 backdrop-blur-sm border-b border-slate-200">
-        <div class="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between">
+    <div #root class="min-h-screen bg-[#F5F4F0] text-[#0B0D10]">
+      <header class="sticky top-0 z-40 bg-[#F5F4F0]/90 backdrop-blur-md border-b border-[#E2DFD7]">
+        <div class="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
           <a
             routerLink="/"
-            class="inline-flex items-center gap-2.5 text-base font-semibold tracking-tight text-[#0F172A]"
+            class="inline-flex items-center gap-3 text-sm font-semibold tracking-tight text-[#0B0D10]"
           >
-            <span class="w-6 h-6 border border-[#0F172A] flex items-center justify-center text-xs font-bold">
+            <span class="w-7 h-7 rounded-md bg-[#0B0D10] text-white flex items-center justify-center text-xs font-bold">
               R
             </span>
-            <span>astro-meet</span>
+            <span class="tracking-tight text-base">Relay</span>
           </a>
+
+          <div class="hidden sm:flex items-center gap-3 text-[11px] font-mono uppercase tracking-[0.2em] text-slate-500">
+            <span>CH. 0{{ activeChapter() }} / 04</span>
+          </div>
 
           <a
             routerLink="/app"
-            class="px-4 py-2 text-sm font-medium bg-[#0F172A] text-white rounded-md hover:bg-slate-800 transition-colors"
+            class="px-5 py-2 text-xs font-mono uppercase tracking-[0.14em] bg-[#0B0D10] text-white rounded-full hover:bg-slate-800 transition-colors"
           >
             Launch App
           </a>
+        </div>
+        <div class="h-[2px] w-full bg-[#E2DFD7] overflow-hidden">
+          <div class="scroll-progress h-full w-full bg-[#0B0D10] origin-left scale-x-0"></div>
         </div>
       </header>
 
       <section
         #storySection
-        class="relative max-w-6xl mx-auto px-6 grid grid-cols-1 lg:grid-cols-12 gap-8 items-start"
+        class="relative max-w-7xl mx-auto px-6 grid grid-cols-1 lg:grid-cols-12 gap-10 items-start"
       >
-        <div class="lg:col-span-7 lg:order-2 sticky top-16 lg:static z-10 bg-white/95 lg:bg-transparent">
-          <div #mascotPin class="py-4 lg:py-0 lg:min-h-[calc(100vh-4rem)] flex items-center justify-center">
+        <div class="lg:col-span-7 lg:order-2 sticky top-16 lg:static z-10 pt-4 lg:pt-0 bg-[#F5F4F0] lg:bg-transparent">
+          <div #mascotPin class="lg:min-h-[calc(100vh-4rem)] flex items-center justify-center py-2 lg:py-8">
             <app-mascot-stage class="w-full" />
           </div>
         </div>
 
         <div class="lg:col-span-5 lg:order-1">
-          <article class="min-h-[55vh] lg:min-h-[88vh] flex flex-col justify-center py-12 lg:py-20">
-            <p class="text-xs font-mono uppercase tracking-[0.2em] text-slate-500">
-              01 / Direct Video
-            </p>
-            <h1 class="mt-4 text-4xl sm:text-5xl lg:text-6xl font-semibold tracking-[-0.04em] leading-[1.02] text-[#0F172A]">
-              Calls and live rooms without friction.
+          <article class="chapter-block min-h-[60vh] lg:min-h-[92vh] flex flex-col justify-center py-12 lg:py-20">
+            <div class="inline-flex items-center gap-2 text-[11px] font-mono uppercase tracking-[0.22em] text-slate-500">
+              <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+              <span>01 / Direct Video</span>
+            </div>
+            <h1 class="mt-5 text-5xl sm:text-6xl xl:text-7xl font-semibold tracking-[-0.045em] leading-[0.95] text-[#0B0D10]">
+              Calls &amp; live rooms, zero friction.
             </h1>
-            <p class="mt-5 text-base sm:text-lg text-slate-600 leading-relaxed max-w-md">
-              Launch a private WebRTC call or open a public broadcast in seconds. No downloads, no noise.
+            <p class="mt-6 text-base sm:text-lg text-slate-600 leading-relaxed max-w-md">
+              Launch an encrypted private call or open a public broadcast in one click. Built for instant browser WebRTC.
             </p>
-            <div class="scroll-cue mt-10 inline-flex items-center gap-2 text-xs font-mono uppercase tracking-widest text-slate-400">
-              <span class="w-5 h-px bg-slate-300"></span>
+            <div class="scroll-cue mt-12 inline-flex items-center gap-3 text-[11px] font-mono uppercase tracking-[0.22em] text-slate-500">
+              <span class="w-8 h-px bg-slate-400"></span>
               <span>Scroll to explore</span>
             </div>
           </article>
 
-          <article class="min-h-[55vh] lg:min-h-[88vh] flex flex-col justify-center py-12 lg:py-20">
-            <p class="text-xs font-mono uppercase tracking-[0.2em] text-slate-500">
+          <article class="chapter-block min-h-[60vh] lg:min-h-[92vh] flex flex-col justify-center py-12 lg:py-20 border-t border-[#E2DFD7] lg:border-t-0">
+            <div class="text-[11px] font-mono uppercase tracking-[0.22em] text-slate-500">
               02 / Private Calls
-            </p>
-            <h2 class="mt-4 text-3xl sm:text-4xl font-semibold tracking-[-0.03em] leading-tight text-[#0F172A]">
-              Invite-only rooms locked by cryptographic code.
+            </div>
+            <h2 class="mt-5 text-4xl sm:text-5xl font-semibold tracking-[-0.035em] leading-[1.02] text-[#0B0D10]">
+              Invite-only rooms locked by crypto code.
             </h2>
-            <p class="mt-4 text-base text-slate-600 leading-relaxed max-w-md">
-              Every private call mints an unpredictable room code and short-lived participant credentials scoped strictly to your conversation.
+            <p class="mt-5 text-base text-slate-600 leading-relaxed max-w-md">
+              Every call mints an unpredictable room code and short-lived credentials scoped strictly to verified participants.
             </p>
           </article>
 
-          <article class="min-h-[55vh] lg:min-h-[88vh] flex flex-col justify-center py-12 lg:py-20">
-            <p class="text-xs font-mono uppercase tracking-[0.2em] text-slate-500">
+          <article class="chapter-block min-h-[60vh] lg:min-h-[92vh] flex flex-col justify-center py-12 lg:py-20 border-t border-[#E2DFD7] lg:border-t-0">
+            <div class="text-[11px] font-mono uppercase tracking-[0.22em] text-slate-500">
               03 / Public Broadcasts
-            </p>
-            <h2 class="mt-4 text-3xl sm:text-4xl font-semibold tracking-[-0.03em] leading-tight text-[#0F172A]">
+            </div>
+            <h2 class="mt-5 text-4xl sm:text-5xl font-semibold tracking-[-0.035em] leading-[1.02] text-[#0B0D10]">
               One stage, scaled to every viewer.
             </h2>
-            <p class="mt-4 text-base text-slate-600 leading-relaxed max-w-md">
-              Stream live to open audiences with adaptive SFU routing and guest viewing while keeping publishing locked strictly to the host.
+            <p class="mt-5 text-base text-slate-600 leading-relaxed max-w-md">
+              Stream live with adaptive SFU routing and guest viewing while publishing stays locked exclusively to the host.
             </p>
           </article>
 
-          <article class="min-h-[55vh] lg:min-h-[88vh] flex flex-col justify-center py-12 lg:py-24">
-            <p class="text-xs font-mono uppercase tracking-[0.2em] text-slate-500">
+          <article class="chapter-block min-h-[60vh] lg:min-h-[92vh] flex flex-col justify-center py-12 lg:py-24 border-t border-[#E2DFD7] lg:border-t-0">
+            <div class="text-[11px] font-mono uppercase tracking-[0.22em] text-slate-500">
               04 / Workspace
-            </p>
-            <h2 class="mt-4 text-3xl sm:text-4xl font-semibold tracking-[-0.03em] leading-tight text-[#0F172A]">
-              Ready when you are.
+            </div>
+            <h2 class="mt-5 text-4xl sm:text-5xl font-semibold tracking-[-0.035em] leading-[1.02] text-[#0B0D10]">
+              Enter the studio.
             </h2>
-            <p class="mt-4 text-base text-slate-600 leading-relaxed max-w-md">
-              Start a room with one click or tune in to active public broadcasts right now.
+            <p class="mt-5 text-base text-slate-600 leading-relaxed max-w-md">
+              Start a room immediately or tune into live public broadcasts right now.
             </p>
-            <div class="mt-8 flex flex-wrap items-center gap-3">
+            <div class="mt-9 flex flex-wrap items-center gap-3">
               <a
                 routerLink="/app"
-                class="px-5 py-2.5 text-sm font-medium bg-[#0F172A] text-white rounded-md hover:bg-slate-800 transition-colors"
+                class="px-6 py-3 text-xs font-mono uppercase tracking-[0.14em] bg-[#0B0D10] text-white rounded-full hover:bg-slate-800 transition-colors"
               >
                 Open App
               </a>
               <a
                 routerLink="/broadcasts"
-                class="px-5 py-2.5 text-sm font-medium bg-white text-[#0F172A] border border-slate-300 rounded-md hover:bg-slate-50 transition-colors"
+                class="px-6 py-3 text-xs font-mono uppercase tracking-[0.14em] bg-white text-[#0B0D10] border border-[#D8D4CA] rounded-full hover:bg-slate-50 transition-colors"
               >
                 Watch Live
               </a>
@@ -129,6 +138,8 @@ export class LandingComponent {
   private readonly storySection =
     viewChild<ElementRef<HTMLElement>>('storySection');
   private readonly mascotPin = viewChild<ElementRef<HTMLElement>>('mascotPin');
+
+  readonly activeChapter = signal(1);
 
   constructor() {
     afterNextRender(() => {
@@ -152,10 +163,32 @@ export class LandingComponent {
       const mm = gsap.matchMedia();
 
       const buildTimeline = (enablePin: boolean) => {
+        gsap.to('.scroll-progress', {
+          scaleX: 1,
+          ease: 'none',
+          scrollTrigger: {
+            trigger: storyEl,
+            start: 'top top',
+            end: 'bottom bottom',
+            scrub: true,
+          },
+        });
+
+        const chapters = gsap.utils.toArray<HTMLElement>('.chapter-block');
+        chapters.forEach((chapter, idx) => {
+          ScrollTrigger.create({
+            trigger: chapter,
+            start: 'top center',
+            end: 'bottom center',
+            onEnter: () => this.activeChapter.set(idx + 1),
+            onEnterBack: () => this.activeChapter.set(idx + 1),
+          });
+        });
+
         if (enablePin) {
           ScrollTrigger.create({
             trigger: storyEl,
-            start: 'top top+=64',
+            start: 'top top+=66',
             end: 'bottom bottom',
             pin: pinEl,
             pinSpacing: false,
@@ -173,34 +206,34 @@ export class LandingComponent {
 
         tl.fromTo(
           '.mascot-rig',
-          { rotateY: -12, rotateX: 6, scale: 0.96 },
+          { rotateY: -14, rotateX: 8, scale: 0.95 },
           { rotateY: 0, rotateX: 0, scale: 1, duration: 0.15, ease: 'none' },
           0,
         )
           .fromTo(
             '.mascot-arm',
-            { rotate: -26 },
-            { rotate: 16, duration: 0.12, ease: 'none' },
+            { rotate: -28 },
+            { rotate: 18, duration: 0.12, ease: 'none' },
             0,
           )
           .to('.mascot-arm', { rotate: -14, duration: 0.13, ease: 'none' }, 0.12)
-          .to('.scroll-cue', { opacity: 0, y: -12, duration: 0.12 }, 0.08)
+          .to('.scroll-cue', { opacity: 0, y: -14, duration: 0.12 }, 0.06)
           .to(
             '.mascot-rig',
-            { rotateY: 16, rotateX: -5, scale: 0.94, duration: 0.25 },
+            { rotateY: 18, rotateX: -5, scale: 0.92, duration: 0.25 },
             0.25,
           )
           .to('.mascot-arm', { rotate: 0, duration: 0.15 }, 0.25)
           .fromTo(
             '.call-tile-left',
-            { x: -120, opacity: 0 },
-            { x: -16, opacity: 1, duration: 0.18 },
+            { x: -170, opacity: 0 },
+            { x: -92, opacity: 1, duration: 0.18 },
             0.28,
           )
           .fromTo(
             '.call-tile-right',
-            { x: 120, opacity: 0 },
-            { x: 16, opacity: 1, duration: 0.18 },
+            { x: 170, opacity: 0 },
+            { x: 92, opacity: 1, duration: 0.18 },
             0.28,
           )
           .fromTo(
@@ -216,7 +249,7 @@ export class LandingComponent {
           )
           .to(
             '.mascot-rig',
-            { rotateY: 0, rotateX: 8, scale: 0.88, duration: 0.25 },
+            { rotateY: 0, rotateX: 8, scale: 0.86, duration: 0.25 },
             0.5,
           )
           .fromTo(
@@ -234,12 +267,12 @@ export class LandingComponent {
           .fromTo(
             '.signal-ring-3',
             { scale: 0.45, opacity: 0 },
-            { scale: 1.4, opacity: 0.5, duration: 0.22 },
+            { scale: 1.4, opacity: 0.55, duration: 0.22 },
             0.62,
           )
           .to(
             ['.signal-ring-1', '.signal-ring-2', '.signal-ring-3'],
-            { opacity: 0.2, scale: 1.65, duration: 0.15 },
+            { opacity: 0.22, scale: 1.65, duration: 0.15 },
             0.78,
           )
           .to(
