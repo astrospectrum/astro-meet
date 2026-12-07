@@ -10,7 +10,7 @@ import {
 } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { Response } from 'express';
-import { AuthGuard, AuthenticatedRequest } from './auth.guard';
+import { AuthGuard, type AuthenticatedRequest } from './auth.guard';
 import { AuthService, PublicUser } from './auth.service';
 
 interface GoogleLoginBody {

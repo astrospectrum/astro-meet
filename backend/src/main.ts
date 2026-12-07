@@ -5,6 +5,7 @@ if (!process.env.VERCEL) {
   } catch {
   }
 }
+import type { IncomingMessage, ServerResponse } from 'node:http';
 import { NestFactory } from '@nestjs/core';
 import { NestExpressApplication } from '@nestjs/platform-express';
 import cookieParser from 'cookie-parser';
@@ -98,12 +99,33 @@ export async function createApp(): Promise<{
   return { app, port };
 }
 
+let cachedHandler:
+  | ((req: IncomingMessage, res: ServerResponse) => void)
+  | null = null;
+
+export default async function handler(
+  req: IncomingMessage,
+  res: ServerResponse,
+): Promise<void> {
+  if (!cachedHandler) {
+    const { app } = await createApp();
+    await app.init();
+    cachedHandler = app.getHttpAdapter().getInstance() as (
+      req: IncomingMessage,
+      res: ServerResponse,
+    ) => void;
+  }
+  cachedHandler(req, res);
+}
+
 async function bootstrap(): Promise<void> {
   const { app, port } = await createApp();
   await app.listen(port);
 }
 
-void bootstrap().catch((err: unknown) => {
-  console.error('Bootstrap failed:', err);
-  process.exit(1);
-});
+if (!process.env.VERCEL) {
+  void bootstrap().catch((err: unknown) => {
+    console.error('Bootstrap failed:', err);
+    process.exit(1);
+  });
+}

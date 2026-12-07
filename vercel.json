@@ -3,7 +3,8 @@
   "services": {
     "backend": {
       "root": "backend",
-      "framework": "nestjs"
+      "entrypoint": "dist/bundle.js",
+      "buildCommand": "npm run build"
     },
     "frontend": {
       "root": "frontend",

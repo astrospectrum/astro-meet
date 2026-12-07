@@ -13,7 +13,7 @@ import {
 import { SkipThrottle, Throttle } from '@nestjs/throttler';
 import {
   AuthGuard,
-  AuthenticatedRequest,
+  type AuthenticatedRequest,
   OptionalAuthGuard,
 } from '../auth/auth.guard';
 import { BroadcastListItem } from './rooms.repo';

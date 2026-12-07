@@ -1,4 +1,4 @@
-import { AuthenticatedRequest } from '../auth/auth.guard';
+import { type AuthenticatedRequest } from '../auth/auth.guard';
 import { BroadcastListItem } from './rooms.repo';
 import { JoinRoomResult, RoomsService } from './rooms.service';
 interface CreateBroadcastBody {

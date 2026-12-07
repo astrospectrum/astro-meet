@@ -1,5 +1,5 @@
 import { Response } from 'express';
-import { AuthenticatedRequest } from './auth.guard';
+import { type AuthenticatedRequest } from './auth.guard';
 import { AuthService, PublicUser } from './auth.service';
 interface GoogleLoginBody {
     idToken?: unknown;

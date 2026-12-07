@@ -4,6 +4,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
 };
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.createApp = createApp;
+exports.default = handler;
 if (!process.env.VERCEL) {
     try {
         const dotenvModule = 'dotenv';
@@ -80,12 +81,23 @@ async function createApp() {
     });
     return { app, port };
 }
+let cachedHandler = null;
+async function handler(req, res) {
+    if (!cachedHandler) {
+        const { app } = await createApp();
+        await app.init();
+        cachedHandler = app.getHttpAdapter().getInstance();
+    }
+    cachedHandler(req, res);
+}
 async function bootstrap() {
     const { app, port } = await createApp();
     await app.listen(port);
 }
-void bootstrap().catch((err) => {
-    console.error('Bootstrap failed:', err);
-    process.exit(1);
-});
+if (!process.env.VERCEL) {
+    void bootstrap().catch((err) => {
+        console.error('Bootstrap failed:', err);
+        process.exit(1);
+    });
+}
 //# sourceMappingURL=main.js.map
