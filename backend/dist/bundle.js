@@ -4682,15 +4682,15 @@ var require_streamable_file = __commonJS({
       get errorHandler() {
         return this.handleError;
       }
-      setErrorHandler(handler2) {
-        this.handleError = handler2;
+      setErrorHandler(handler) {
+        this.handleError = handler;
         return this;
       }
       get errorLogger() {
         return this.logError;
       }
-      setErrorLogger(handler2) {
-        this.logError = handler2;
+      setErrorLogger(handler) {
+        this.logError = handler;
         return this;
       }
     };
@@ -7612,16 +7612,16 @@ var require_timeoutProvider = __commonJS({
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.timeoutProvider = void 0;
     exports2.timeoutProvider = {
-      setTimeout: function(handler2, timeout) {
+      setTimeout: function(handler, timeout) {
         var args = [];
         for (var _i = 2; _i < arguments.length; _i++) {
           args[_i - 2] = arguments[_i];
         }
         var delegate = exports2.timeoutProvider.delegate;
         if (delegate === null || delegate === void 0 ? void 0 : delegate.setTimeout) {
-          return delegate.setTimeout.apply(delegate, __spreadArray2([handler2, timeout], __read2(args)));
+          return delegate.setTimeout.apply(delegate, __spreadArray2([handler, timeout], __read2(args)));
         }
-        return setTimeout.apply(void 0, __spreadArray2([handler2, timeout], __read2(args)));
+        return setTimeout.apply(void 0, __spreadArray2([handler, timeout], __read2(args)));
       },
       clearTimeout: function(handle) {
         var delegate = exports2.timeoutProvider.delegate;
@@ -8814,16 +8814,16 @@ var require_intervalProvider = __commonJS({
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.intervalProvider = void 0;
     exports2.intervalProvider = {
-      setInterval: function(handler2, timeout) {
+      setInterval: function(handler, timeout) {
         var args = [];
         for (var _i = 2; _i < arguments.length; _i++) {
           args[_i - 2] = arguments[_i];
         }
         var delegate = exports2.intervalProvider.delegate;
         if (delegate === null || delegate === void 0 ? void 0 : delegate.setInterval) {
-          return delegate.setInterval.apply(delegate, __spreadArray2([handler2, timeout], __read2(args)));
+          return delegate.setInterval.apply(delegate, __spreadArray2([handler, timeout], __read2(args)));
         }
-        return setInterval.apply(void 0, __spreadArray2([handler2, timeout], __read2(args)));
+        return setInterval.apply(void 0, __spreadArray2([handler, timeout], __read2(args)));
       },
       clearInterval: function(handle) {
         var delegate = exports2.intervalProvider.delegate;
@@ -16793,8 +16793,8 @@ var require_fromEvent = __commonJS({
         return fromEvent(target, eventName, options).pipe(mapOneOrManyArgs_1.mapOneOrManyArgs(resultSelector));
       }
       var _a = __read2(isEventTarget(target) ? eventTargetMethods.map(function(methodName) {
-        return function(handler2) {
-          return target[methodName](eventName, handler2, options);
+        return function(handler) {
+          return target[methodName](eventName, handler, options);
         };
       }) : isNodeStyleEventEmitter(target) ? nodeEventEmitterMethods.map(toCommonHandlerRegistry(target, eventName)) : isJQueryStyleEventEmitter(target) ? jqueryMethods.map(toCommonHandlerRegistry(target, eventName)) : [], 2), add = _a[0], remove = _a[1];
       if (!add) {
@@ -16808,24 +16808,24 @@ var require_fromEvent = __commonJS({
         throw new TypeError("Invalid event target");
       }
       return new Observable_1.Observable(function(subscriber) {
-        var handler2 = function() {
+        var handler = function() {
           var args = [];
           for (var _i = 0; _i < arguments.length; _i++) {
             args[_i] = arguments[_i];
           }
           return subscriber.next(1 < args.length ? args : args[0]);
         };
-        add(handler2);
+        add(handler);
         return function() {
-          return remove(handler2);
+          return remove(handler);
         };
       });
     }
     exports2.fromEvent = fromEvent;
     function toCommonHandlerRegistry(target, eventName) {
       return function(methodName) {
-        return function(handler2) {
-          return target[methodName](eventName, handler2);
+        return function(handler) {
+          return target[methodName](eventName, handler);
         };
       };
     }
@@ -16855,16 +16855,16 @@ var require_fromEventPattern = __commonJS({
         return fromEventPattern(addHandler, removeHandler).pipe(mapOneOrManyArgs_1.mapOneOrManyArgs(resultSelector));
       }
       return new Observable_1.Observable(function(subscriber) {
-        var handler2 = function() {
+        var handler = function() {
           var e = [];
           for (var _i = 0; _i < arguments.length; _i++) {
             e[_i] = arguments[_i];
           }
           return subscriber.next(e.length === 1 ? e[0] : e);
         };
-        var retValue = addHandler(handler2);
+        var retValue = addHandler(handler);
         return isFunction_1.isFunction(removeHandler) ? function() {
-          return removeHandler(handler2, retValue);
+          return removeHandler(handler, retValue);
         } : void 0;
       });
     }
@@ -18703,10 +18703,10 @@ var require_execution_context_host = __commonJS({
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.ExecutionContextHost = void 0;
     var ExecutionContextHost = class {
-      constructor(args, constructorRef = null, handler2 = null) {
+      constructor(args, constructorRef = null, handler = null) {
         this.args = args;
         this.constructorRef = constructorRef;
-        this.handler = handler2;
+        this.handler = handler;
         this.contextType = "http";
       }
       setType(type) {
@@ -18930,10 +18930,10 @@ var require_interceptors_consumer = __commonJS({
           if (i >= interceptors.length) {
             return (0, rxjs_1.defer)(async_hooks_1.AsyncResource.bind(() => this.transformDeferred(next)));
           }
-          const handler2 = {
+          const handler = {
             handle: () => (0, rxjs_1.defer)(async_hooks_1.AsyncResource.bind(() => nextFn(i + 1))).pipe((0, operators_1.mergeAll)())
           };
-          return interceptors[i].intercept(context, handler2);
+          return interceptors[i].intercept(context, handler);
         };
         return (0, rxjs_1.defer)(() => nextFn()).pipe((0, operators_1.mergeAll)());
       }
@@ -19264,8 +19264,8 @@ var require_context_utils = __commonJS({
        * @param paramsProperties parameters the pipes are applied to
        */
       warnOnMissingParamtypes(instance, methodName, paramtypes, pipes, paramsProperties) {
-        const handler2 = instance[methodName];
-        if (paramtypes || !(0, shared_utils_1.isFunction)(handler2) || handlersWithoutParamtypes.has(handler2)) {
+        const handler = instance[methodName];
+        if (paramtypes || !(0, shared_utils_1.isFunction)(handler) || handlersWithoutParamtypes.has(handler)) {
           return;
         }
         const isLeftUnvalidated = ({ type, pipes: paramPipes }) => {
@@ -19278,7 +19278,7 @@ var require_context_utils = __commonJS({
         if (!paramsProperties.some(isLeftUnvalidated)) {
           return;
         }
-        handlersWithoutParamtypes.add(handler2);
+        handlersWithoutParamtypes.add(handler);
         new common_1.Logger(_ContextUtils.name).warn((0, messages_1.MISSING_HANDLER_METADATA_MESSAGE)((0, class_ref_registry_1.getClassRef)(instance).name, methodName));
       }
       getCustomFactory(factory, data, contextFactory) {
@@ -19418,7 +19418,7 @@ var require_external_context_creator = __commonJS({
         this.contextUtils.warnOnMissingParamtypes(instance, methodName, paramtypes, pipes, paramsOptions);
         const fnCanActivate = options.guards ? this.createGuardsFn(guards, instance, callback, contextType) : null;
         const fnApplyPipes = this.createPipesFn(pipes, paramsOptions);
-        const handler2 = (initialArgs, ...args) => async () => {
+        const handler = (initialArgs, ...args) => async () => {
           if (fnApplyPipes) {
             await fnApplyPipes(initialArgs, ...args);
             return callback.apply(instance, initialArgs);
@@ -19428,7 +19428,7 @@ var require_external_context_creator = __commonJS({
         const target = async (...args) => {
           const initialArgs = this.contextUtils.createNullArray(argsLength);
           fnCanActivate && await fnCanActivate(args);
-          const result = await this.interceptorsConsumer.intercept(interceptors, args, instance, callback, handler2(initialArgs, ...args), contextType);
+          const result = await this.interceptorsConsumer.intercept(interceptors, args, instance, callback, handler(initialArgs, ...args), contextType);
           return this.transformToResult(result);
         };
         return options.filters ? this.externalErrorProxy.createProxy(target, exceptionFilter, contextType) : target;
@@ -25364,7 +25364,7 @@ var require_middleware_module = __commonJS({
           return next();
         };
         const handledRequests = /* @__PURE__ */ new WeakSet();
-        const handler2 = (req, res, next) => {
+        const handler = (req, res, next) => {
           if (handledRequests.has(req)) {
             return next();
           }
@@ -25372,7 +25372,7 @@ var require_middleware_module = __commonJS({
           return middlewareFunction(req, res, next);
         };
         const pathsToApplyMiddleware = paths.map((path) => path || "/").sort((a, b) => Number(b === "/") - Number(a === "/"));
-        pathsToApplyMiddleware.forEach((path) => router(path, handler2));
+        pathsToApplyMiddleware.forEach((path) => router(path, handler));
       }
       getContextId(request, isTreeDurable) {
         const contextId = context_id_factory_1.ContextIdFactory.getByRequest(request);
@@ -26556,7 +26556,7 @@ var require_router_execution_context = __commonJS({
         const interceptors = this.interceptorsContextCreator.create(instance, callback, moduleKey, contextId, inquirerId);
         const fnCanActivate = this.createGuardsFn(guards, instance, callback, contextType);
         const fnApplyPipes = this.createPipesFn(pipes, paramsOptions);
-        const handler2 = (args, req, res, next, handlerObservable$, handlerFiles = []) => async () => {
+        const handler = (args, req, res, next, handlerObservable$, handlerFiles = []) => async () => {
           try {
             fnApplyPipes && await fnApplyPipes(args, req, res, next);
           } catch (err) {
@@ -26581,7 +26581,7 @@ var require_router_execution_context = __commonJS({
           }
           const handlerObservable$ = isSseHandler || (0, shared_utils_1.isEmpty)(interceptors) ? void 0 : new rxjs_1.ReplaySubject(1);
           const handlerFiles = [];
-          const resultOrDeferred = this.interceptorsConsumer.intercept(interceptors, [req, res, next], instance, callback, handler2(args, req, res, next, handlerObservable$, handlerFiles), contextType);
+          const resultOrDeferred = this.interceptorsConsumer.intercept(interceptors, [req, res, next], instance, callback, handler(args, req, res, next, handlerObservable$, handlerFiles), contextType);
           const result = isSseHandler ? resultOrDeferred : await resultOrDeferred;
           await fnHandleResponse(result, res, req, handlerObservable$, handlerFiles);
         };
@@ -26936,9 +26936,9 @@ var require_router_explorer = __commonJS({
           });
         });
       }
-      applyHostFilter(host, handler2) {
+      applyHostFilter(host, handler) {
         if (!host) {
-          return handler2;
+          return handler;
         }
         const httpAdapterRef = this.container.getHttpAdapterRef();
         const hosts = Array.isArray(host) ? host : [host];
@@ -26974,7 +26974,7 @@ var require_router_explorer = __commonJS({
                   req.hosts[groupName] = match.groups[groupName];
                 }
               }
-              return handler2(req, res, next);
+              return handler(req, res, next);
             }
           }
           if (!next) {
@@ -26989,9 +26989,9 @@ var require_router_explorer = __commonJS({
           return next();
         };
       }
-      applyVersionFilter(router, routePathMetadata, handler2) {
+      applyVersionFilter(router, routePathMetadata, handler) {
         const version2 = this.routePathFactory.getVersion(routePathMetadata);
-        return router.applyVersionFilter(handler2, version2, routePathMetadata.versioningOptions);
+        return router.applyVersionFilter(handler, version2, routePathMetadata.versioningOptions);
       }
       createCallbackProxy(instance, callback, methodName, moduleRef, requestMethod, contextId = constants_2.STATIC_CONTEXT, inquirerId) {
         const executionContext = this.executionContextCreator.create(instance, callback, methodName, moduleRef, requestMethod, contextId, inquirerId);
@@ -27122,16 +27122,16 @@ var require_routes_resolver = __commonJS({
           const url = applicationRef.getRequestUrl(req);
           throw new common_1.NotFoundException(`Cannot ${method} ${url}`);
         };
-        const handler2 = this.routerExceptionsFilter.create({}, callback, void 0);
-        const proxy = this.routerProxy.createProxy(callback, handler2);
+        const handler = this.routerExceptionsFilter.create({}, callback, void 0);
+        const proxy = this.routerProxy.createProxy(callback, handler);
         applicationRef.setNotFoundHandler && applicationRef.setNotFoundHandler(proxy, this.applicationConfig.getGlobalPrefix());
       }
       registerExceptionHandler() {
         const callback = (err, req, res, next) => {
           throw this.mapExternalException(err);
         };
-        const handler2 = this.routerExceptionsFilter.create({}, callback, void 0);
-        const proxy = this.routerProxy.createExceptionLayerProxy(callback, handler2);
+        const handler = this.routerExceptionsFilter.create({}, callback, void 0);
+        const proxy = this.routerProxy.createExceptionLayerProxy(callback, handler);
         const applicationRef = this.container.getHttpAdapterRef();
         applicationRef.setErrorHandler && applicationRef.setErrorHandler(proxy, this.applicationConfig.getGlobalPrefix());
       }
@@ -50136,7 +50136,7 @@ var require_route = __commonJS({
         sync = 0;
       }
     };
-    Route.prototype.all = function all(handler2) {
+    Route.prototype.all = function all(handler) {
       const callbacks = flatten.call(slice.call(arguments), Infinity);
       if (callbacks.length === 0) {
         throw new TypeError("argument handler is required");
@@ -50154,7 +50154,7 @@ var require_route = __commonJS({
       return this;
     };
     methods.forEach(function(method) {
-      Route.prototype[method] = function(handler2) {
+      Route.prototype[method] = function(handler) {
         const callbacks = flatten.call(slice.call(arguments), Infinity);
         if (callbacks.length === 0) {
           throw new TypeError("argument handler is required");
@@ -50365,17 +50365,17 @@ var require_router = __commonJS({
         }
       }
     };
-    Router.prototype.use = function use(handler2) {
+    Router.prototype.use = function use(handler) {
       let offset = 0;
       let path = "/";
-      if (typeof handler2 !== "function") {
-        let arg = handler2;
+      if (typeof handler !== "function") {
+        let arg = handler;
         while (Array.isArray(arg) && arg.length !== 0) {
           arg = arg[0];
         }
         if (typeof arg !== "function") {
           offset = 1;
-          path = handler2;
+          path = handler;
         }
       }
       const callbacks = flatten.call(slice.call(arguments, offset), Infinity);
@@ -53492,11 +53492,11 @@ var require_express_adapter = __commonJS({
       redirect(response, statusCode, url) {
         return response.redirect(statusCode, url);
       }
-      setErrorHandler(handler2, prefix) {
-        return this.use(handler2);
+      setErrorHandler(handler, prefix) {
+        return this.use(handler);
       }
-      setNotFoundHandler(handler2, prefix) {
-        return this.use(handler2);
+      setNotFoundHandler(handler, prefix) {
+        return this.use(handler);
       }
       isHeadersSent(response) {
         return response.headersSent;
@@ -53633,7 +53633,7 @@ var require_express_adapter = __commonJS({
           ignoreTrailingSlash: !router?.strict
         };
       }
-      applyVersionFilter(handler2, version2, versioningOptions) {
+      applyVersionFilter(handler, version2, versioningOptions) {
         const callNextHandler = (req, res, next) => {
           if (!next) {
             throw new common_1.InternalServerErrorException("HTTP adapter does not support filtering on version");
@@ -53642,7 +53642,7 @@ var require_express_adapter = __commonJS({
         };
         if (version2 === common_1.VERSION_NEUTRAL || // URL Versioning is done via the path, so the filter continues forward
         versioningOptions.type === common_1.VersioningType.URI) {
-          const handlerForNoVersioning = (req, res, next) => handler2(req, res, next);
+          const handlerForNoVersioning = (req, res, next) => handler(req, res, next);
           return handlerForNoVersioning;
         }
         if (versioningOptions.type === common_1.VersioningType.CUSTOM) {
@@ -53650,17 +53650,17 @@ var require_express_adapter = __commonJS({
             const extractedVersion = versioningOptions.extractor(req);
             if (Array.isArray(version2)) {
               if (Array.isArray(extractedVersion) && version2.filter((v) => extractedVersion.includes(v)).length) {
-                return handler2(req, res, next);
+                return handler(req, res, next);
               }
               if ((0, shared_utils_1.isString)(extractedVersion) && version2.includes(extractedVersion)) {
-                return handler2(req, res, next);
+                return handler(req, res, next);
               }
             } else if ((0, shared_utils_1.isString)(version2)) {
               if (Array.isArray(extractedVersion) && extractedVersion.includes(version2)) {
-                return handler2(req, res, next);
+                return handler(req, res, next);
               }
               if ((0, shared_utils_1.isString)(extractedVersion) && version2 === extractedVersion) {
-                return handler2(req, res, next);
+                return handler(req, res, next);
               }
             }
             return callNextHandler(req, res, next);
@@ -53675,18 +53675,18 @@ var require_express_adapter = __commonJS({
             if ((0, shared_utils_1.isUndefined)(acceptHeaderVersionParameter)) {
               if (Array.isArray(version2)) {
                 if (version2.includes(common_1.VERSION_NEUTRAL)) {
-                  return handler2(req, res, next);
+                  return handler(req, res, next);
                 }
               }
             } else {
               const headerVersion = acceptHeaderVersionParameter.split(versioningOptions.key)[1];
               if (Array.isArray(version2)) {
                 if (version2.includes(headerVersion)) {
-                  return handler2(req, res, next);
+                  return handler(req, res, next);
                 }
               } else if ((0, shared_utils_1.isString)(version2)) {
                 if (version2 === headerVersion) {
-                  return handler2(req, res, next);
+                  return handler(req, res, next);
                 }
               }
             }
@@ -53700,17 +53700,17 @@ var require_express_adapter = __commonJS({
             if ((0, shared_utils_1.isUndefined)(customHeaderVersionParameter)) {
               if (Array.isArray(version2)) {
                 if (version2.includes(common_1.VERSION_NEUTRAL)) {
-                  return handler2(req, res, next);
+                  return handler(req, res, next);
                 }
               }
             } else {
               if (Array.isArray(version2)) {
                 if (version2.includes(customHeaderVersionParameter)) {
-                  return handler2(req, res, next);
+                  return handler(req, res, next);
                 }
               } else if ((0, shared_utils_1.isString)(version2)) {
                 if (version2 === customHeaderVersionParameter) {
-                  return handler2(req, res, next);
+                  return handler(req, res, next);
                 }
               }
             }
@@ -69923,7 +69923,7 @@ var require_throttler_guard = __commonJS({
         if (!this.throttlers) {
           await this.onModuleInit();
         }
-        const handler2 = context.getHandler();
+        const handler = context.getHandler();
         const classRef = context.getClass();
         if (await this.shouldSkip(context)) {
           return true;
@@ -69931,7 +69931,7 @@ var require_throttler_guard = __commonJS({
         const continues = [];
         for (const namedThrottler of this.throttlers) {
           const skip = this.reflector.getAllAndOverride(throttler_constants_1.THROTTLER_SKIP + namedThrottler.name, [
-            handler2,
+            handler,
             classRef
           ]);
           const skipIf = namedThrottler.skipIf || this.commonOptions.skipIf;
@@ -69939,11 +69939,11 @@ var require_throttler_guard = __commonJS({
             continues.push(true);
             continue;
           }
-          const routeOrClassLimit = this.reflector.getAllAndOverride(throttler_constants_1.THROTTLER_LIMIT + namedThrottler.name, [handler2, classRef]);
-          const routeOrClassTtl = this.reflector.getAllAndOverride(throttler_constants_1.THROTTLER_TTL + namedThrottler.name, [handler2, classRef]);
-          const routeOrClassBlockDuration = this.reflector.getAllAndOverride(throttler_constants_1.THROTTLER_BLOCK_DURATION + namedThrottler.name, [handler2, classRef]);
-          const routeOrClassGetTracker = this.reflector.getAllAndOverride(throttler_constants_1.THROTTLER_TRACKER + namedThrottler.name, [handler2, classRef]);
-          const routeOrClassGetKeyGenerator = this.reflector.getAllAndOverride(throttler_constants_1.THROTTLER_KEY_GENERATOR + namedThrottler.name, [handler2, classRef]);
+          const routeOrClassLimit = this.reflector.getAllAndOverride(throttler_constants_1.THROTTLER_LIMIT + namedThrottler.name, [handler, classRef]);
+          const routeOrClassTtl = this.reflector.getAllAndOverride(throttler_constants_1.THROTTLER_TTL + namedThrottler.name, [handler, classRef]);
+          const routeOrClassBlockDuration = this.reflector.getAllAndOverride(throttler_constants_1.THROTTLER_BLOCK_DURATION + namedThrottler.name, [handler, classRef]);
+          const routeOrClassGetTracker = this.reflector.getAllAndOverride(throttler_constants_1.THROTTLER_TRACKER + namedThrottler.name, [handler, classRef]);
+          const routeOrClassGetKeyGenerator = this.reflector.getAllAndOverride(throttler_constants_1.THROTTLER_KEY_GENERATOR + namedThrottler.name, [handler, classRef]);
           const limit = this.toNumber(await this.resolveValue(context, routeOrClassLimit !== null && routeOrClassLimit !== void 0 ? routeOrClassLimit : namedThrottler.limit), "limit", namedThrottler.name);
           const ttl = this.toNumber(await this.resolveValue(context, routeOrClassTtl !== null && routeOrClassTtl !== void 0 ? routeOrClassTtl : namedThrottler.ttl), "ttl", namedThrottler.name);
           const blockDuration = this.toNumber(await this.resolveValue(context, (_a = routeOrClassBlockDuration !== null && routeOrClassBlockDuration !== void 0 ? routeOrClassBlockDuration : namedThrottler.blockDuration) !== null && _a !== void 0 ? _a : ttl), "blockDuration", namedThrottler.name);
@@ -137129,7 +137129,6 @@ var __importDefault2 = exports && exports.__importDefault || function(mod) {
 };
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.createApp = createApp;
-exports.default = handler;
 if (!process.env.VERCEL) {
   try {
     const dotenvModule = "dotenv";
@@ -137198,32 +137197,14 @@ async function createApp() {
   });
   return { app, port };
 }
-var cachedHandler = null;
-async function handler(req, res) {
-  try {
-    if (!cachedHandler) {
-      const { app } = await createApp();
-      await app.init();
-      cachedHandler = app.getHttpAdapter().getInstance();
-    }
-    cachedHandler(req, res);
-  } catch (err) {
-    console.error("Handler failed:", err);
-    res.statusCode = 500;
-    res.setHeader("Content-Type", "application/json");
-    res.end(JSON.stringify({ message: "Internal server error" }));
-  }
-}
 async function bootstrap() {
   const { app, port } = await createApp();
   await app.listen(port);
 }
-if (!process.env.VERCEL) {
-  void bootstrap().catch((err) => {
-    console.error("Bootstrap failed:", err);
-    process.exit(1);
-  });
-}
+void bootstrap().catch((err) => {
+  console.error("Bootstrap failed:", err);
+  process.exit(1);
+});
 /*! Bundled license information:
 
 reflect-metadata/Reflect.js:
