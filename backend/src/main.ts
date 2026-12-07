@@ -1,4 +1,9 @@
-import 'dotenv/config';
+if (!process.env.VERCEL) {
+  try {
+    require('dotenv/config');
+  } catch {
+  }
+}
 import { NestFactory } from '@nestjs/core';
 import { NestExpressApplication } from '@nestjs/platform-express';
 import cookieParser from 'cookie-parser';
