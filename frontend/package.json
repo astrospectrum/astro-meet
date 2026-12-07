@@ -1,0 +1,36 @@
+{
+  "name": "webrtc-frontend",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "ng": "ng",
+    "prestart": "node -e \"const fs=require('fs');const raw=fs.existsSync('.env')?fs.readFileSync('.env','utf8'):'';const get=(k)=>{const m=raw.match(new RegExp('^'+k+'=(.*)$','m'));return m?m[1].trim():'';};const out='export const env = { apiUrl: ' + JSON.stringify(get('API_URL')||'http://localhost:3000') + ', googleClientId: ' + JSON.stringify(get('GOOGLE_CLIENT_ID')) + ' };\\n';fs.writeFileSync('src/app/core/env.ts',out);\"",
+    "start": "ng serve",
+    "prebuild": "npm run prestart",
+    "build": "ng build",
+    "watch": "ng build --watch --configuration development"
+  },
+  "dependencies": {
+    "@angular/animations": "^19.2.0",
+    "@angular/common": "^19.2.0",
+    "@angular/compiler": "^19.2.0",
+    "@angular/core": "^19.2.0",
+    "@angular/platform-browser": "^19.2.0",
+    "@angular/platform-browser-dynamic": "^19.2.0",
+    "@angular/router": "^19.2.0",
+    "gsap": "^3.12.7",
+    "livekit-client": "^2.9.0",
+    "rxjs": "~7.8.0",
+    "tslib": "^2.8.0",
+    "zone.js": "~0.15.0"
+  },
+  "devDependencies": {
+    "@angular-devkit/build-angular": "^19.2.0",
+    "@angular/cli": "^19.2.0",
+    "@angular/compiler-cli": "^19.2.0",
+    "@tailwindcss/postcss": "^4.0.0",
+    "postcss": "^8.5.0",
+    "tailwindcss": "^4.0.0",
+    "typescript": "~5.7.2"
+  }
+}

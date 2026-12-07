@@ -1,0 +1,8 @@
+{
+  "name": "relay-monorepo",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "npm run start:dev --prefix backend & npm start --prefix frontend & wait"
+  }
+}

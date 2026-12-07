@@ -1,0 +1,86 @@
+import 'dotenv/config';
+import { NestFactory } from '@nestjs/core';
+import { NestExpressApplication } from '@nestjs/platform-express';
+import cookieParser from 'cookie-parser';
+import { NextFunction, Request, Response } from 'express';
+import helmet from 'helmet';
+import { AppModule } from './app.module';
+
+const REQUIRED_ENV_VARS = [
+  'DATABASE_URL',
+  'GOOGLE_CLIENT_ID',
+  'LIVEKIT_URL',
+  'LIVEKIT_API_KEY',
+  'LIVEKIT_API_SECRET',
+  'FRONTEND_URL',
+] as const;
+
+function validateEnv(): { frontendOrigin: string; port: number } {
+  for (const key of REQUIRED_ENV_VARS) {
+    if (!process.env[key] || !process.env[key]!.trim()) {
+      throw new Error(`Missing required environment variable: ${key}`);
+    }
+  }
+
+  const rawPort = process.env.PORT;
+  const port = rawPort ? Number(rawPort) : 3000;
+  if (!Number.isInteger(port) || port <= 0) {
+    throw new Error('PORT must be a valid positive integer');
+  }
+
+  return {
+    frontendOrigin: process.env.FRONTEND_URL!.trim().replace(/\/+$/, ''),
+    port,
+  };
+}
+
+async function bootstrap(): Promise<void> {
+  const { frontendOrigin, port } = validateEnv();
+
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, {
+    rawBody: true,
+  });
+
+  if (process.env.NODE_ENV === 'production') {
+    app.set('trust proxy', 1);
+  }
+
+  app.useBodyParser('json', {
+    type: ['application/json', 'application/webhook+json'],
+  });
+
+  app.use(helmet());
+  app.use(cookieParser());
+
+  app.enableCors({
+    origin: frontendOrigin,
+    credentials: true,
+  });
+
+  app.use((req: Request, res: Response, next: NextFunction) => {
+    const path = req.path.replace(/\/+$/, '');
+    const isStateChanging =
+      req.method === 'POST' ||
+      req.method === 'PUT' ||
+      req.method === 'PATCH' ||
+      req.method === 'DELETE';
+
+    if (isStateChanging && path !== '/rooms/webhook') {
+      const originHeader = req.headers.origin;
+      const normalizedOrigin =
+        typeof originHeader === 'string'
+          ? originHeader.replace(/\/+$/, '')
+          : '';
+      if (!normalizedOrigin || normalizedOrigin !== frontendOrigin) {
+        res.status(403).json({ message: 'Forbidden origin' });
+        return;
+      }
+    }
+
+    next();
+  });
+
+  await app.listen(port);
+}
+
+void bootstrap();

@@ -1,0 +1,73 @@
+"use strict";
+var __importDefault = (this && this.__importDefault) || function (mod) {
+    return (mod && mod.__esModule) ? mod : { "default": mod };
+};
+Object.defineProperty(exports, "__esModule", { value: true });
+require("dotenv/config");
+const core_1 = require("@nestjs/core");
+const cookie_parser_1 = __importDefault(require("cookie-parser"));
+const helmet_1 = __importDefault(require("helmet"));
+const app_module_1 = require("./app.module");
+const REQUIRED_ENV_VARS = [
+    'DATABASE_URL',
+    'GOOGLE_CLIENT_ID',
+    'LIVEKIT_URL',
+    'LIVEKIT_API_KEY',
+    'LIVEKIT_API_SECRET',
+    'FRONTEND_URL',
+];
+function validateEnv() {
+    for (const key of REQUIRED_ENV_VARS) {
+        if (!process.env[key] || !process.env[key].trim()) {
+            throw new Error(`Missing required environment variable: ${key}`);
+        }
+    }
+    const rawPort = process.env.PORT;
+    const port = rawPort ? Number(rawPort) : 3000;
+    if (!Number.isInteger(port) || port <= 0) {
+        throw new Error('PORT must be a valid positive integer');
+    }
+    return {
+        frontendOrigin: process.env.FRONTEND_URL.trim().replace(/\/+$/, ''),
+        port,
+    };
+}
+async function bootstrap() {
+    const { frontendOrigin, port } = validateEnv();
+    const app = await core_1.NestFactory.create(app_module_1.AppModule, {
+        rawBody: true,
+    });
+    if (process.env.NODE_ENV === 'production') {
+        app.set('trust proxy', 1);
+    }
+    app.useBodyParser('json', {
+        type: ['application/json', 'application/webhook+json'],
+    });
+    app.use((0, helmet_1.default)());
+    app.use((0, cookie_parser_1.default)());
+    app.enableCors({
+        origin: frontendOrigin,
+        credentials: true,
+    });
+    app.use((req, res, next) => {
+        const path = req.path.replace(/\/+$/, '');
+        const isStateChanging = req.method === 'POST' ||
+            req.method === 'PUT' ||
+            req.method === 'PATCH' ||
+            req.method === 'DELETE';
+        if (isStateChanging && path !== '/rooms/webhook') {
+            const originHeader = req.headers.origin;
+            const normalizedOrigin = typeof originHeader === 'string'
+                ? originHeader.replace(/\/+$/, '')
+                : '';
+            if (!normalizedOrigin || normalizedOrigin !== frontendOrigin) {
+                res.status(403).json({ message: 'Forbidden origin' });
+                return;
+            }
+        }
+        next();
+    });
+    await app.listen(port);
+}
+void bootstrap();
+//# sourceMappingURL=main.js.map

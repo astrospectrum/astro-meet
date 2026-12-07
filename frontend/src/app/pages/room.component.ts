@@ -1,0 +1,623 @@
+import { isPlatformBrowser } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  Directive,
+  ElementRef,
+  PLATFORM_ID,
+  computed,
+  effect,
+  inject,
+  input,
+  signal,
+  viewChild,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { Participant, Room, RoomEvent, Track } from 'livekit-client';
+import { firstValueFrom } from 'rxjs';
+import { env } from '../core/env';
+import { ApiService } from '../core/api.service';
+import { AuthService } from '../core/auth.service';
+import { RoomInfo } from '../core/models';
+import { GoogleSignInDirective } from '../layout/google-signin.directive';
+
+interface ParticipantTile {
+  identity: string;
+  name: string;
+  isLocal: boolean;
+  videoTrack?: Track;
+  isAudioMuted: boolean;
+}
+
+@Directive({
+  selector: 'video[appVideoTrack]',
+  standalone: true,
+})
+export class VideoTrackDirective {
+  readonly track = input<Track | undefined>(undefined, {
+    alias: 'appVideoTrack',
+  });
+  private readonly el = inject<ElementRef<HTMLVideoElement>>(ElementRef);
+
+  constructor() {
+    effect((onCleanup) => {
+      const currentTrack = this.track();
+      const videoEl = this.el.nativeElement;
+      if (!currentTrack) {
+        return;
+      }
+      currentTrack.attach(videoEl);
+      onCleanup(() => {
+        currentTrack.detach(videoEl);
+      });
+    });
+  }
+}
+
+@Component({
+  selector: 'app-room',
+  imports: [RouterLink, GoogleSignInDirective, VideoTrackDirective],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <div class="flex-1 flex flex-col min-h-[calc(100vh-3.5rem)] md:min-h-screen p-4 md:p-6">
+      <div #audioContainer class="hidden"></div>
+
+      @if (loading()) {
+        <div class="flex-1 flex items-center justify-center">
+          <div class="bg-white border border-[#E2E8F0] rounded-lg px-6 py-5 text-sm text-slate-600">
+            Connecting to room...
+          </div>
+        </div>
+      } @else if (requiresAuth()) {
+        <div class="flex-1 flex items-center justify-center">
+          <div class="w-full max-w-sm bg-white border border-[#E2E8F0] rounded-lg p-6">
+            <h1 class="text-base font-semibold text-[#0F172A]">
+              Sign in to join this call
+            </h1>
+            <p class="mt-1.5 text-sm text-slate-600">
+              Private video calls require a verified Google account.
+            </p>
+            @if (auth.error()) {
+              <div class="mt-3 p-2.5 text-xs text-red-700 bg-red-50 border border-red-200 rounded">
+                {{ auth.error() }}
+              </div>
+            }
+            <div class="mt-5 flex flex-col items-start gap-4">
+              @if (hasGoogleClientId) {
+                <div appGoogleSignIn [width]="240"></div>
+              } @else {
+                <div class="text-xs text-slate-500">
+                  Configure googleClientId in environment.ts to sign in.
+                </div>
+              }
+              <a
+                routerLink="/app"
+                class="text-xs text-slate-600 hover:text-[#0F172A]"
+              >
+                Back to Home
+              </a>
+            </div>
+          </div>
+        </div>
+      } @else if (error()) {
+        <div class="flex-1 flex items-center justify-center">
+          <div class="w-full max-w-md bg-white border border-red-300 rounded-lg p-6">
+            <h1 class="text-base font-semibold text-[#0F172A]">
+              Unable to join room
+            </h1>
+            <p class="mt-1.5 text-sm text-red-700">
+              {{ error() }}
+            </p>
+            <div class="mt-5">
+              <a
+                routerLink="/app"
+                class="inline-block px-4 py-2 text-xs font-medium bg-[#0F172A] text-white rounded-md hover:bg-slate-800"
+              >
+                Back to Home
+              </a>
+            </div>
+          </div>
+        </div>
+      } @else {
+        @if (roomInfo(); as info) {
+          <header class="bg-white border border-[#E2E8F0] rounded-lg px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-3 min-w-0">
+            <span class="px-2 py-0.5 text-[11px] font-mono uppercase tracking-wider border border-[#E2E8F0] rounded text-slate-600">
+              {{ info.type === 'broadcast' ? 'Broadcast' : 'Private Call' }}
+            </span>
+            <h1 class="text-sm font-semibold text-[#0F172A] truncate">
+              {{ info.title || info.code }}
+            </h1>
+            <span class="text-xs font-mono text-slate-500">
+              {{ info.code }}
+            </span>
+          </div>
+
+          @if (needsAudioUnlock()) {
+            <button
+              type="button"
+              (click)="unlockAudio()"
+              class="px-3 py-1.5 text-xs font-medium bg-[#0F172A] text-white rounded-md hover:bg-slate-800 cursor-pointer"
+            >
+              Click to unmute audio
+            </button>
+          }
+        </header>
+
+        @if (mediaError()) {
+          <div class="mt-3 px-4 py-2.5 text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg">
+            {{ mediaError() }}
+          </div>
+        }
+
+        <div class="flex-1 mt-4 flex flex-col">
+          @if (info.type === 'call') {
+            <div [class]="callGridClass()">
+              @for (tile of tiles(); track tile.identity) {
+                <div class="relative bg-slate-900 border border-[#E2E8F0] rounded-lg overflow-hidden aspect-video flex items-center justify-center">
+                  @if (tile.videoTrack) {
+                    <video
+                      [appVideoTrack]="tile.videoTrack"
+                      autoplay
+                      playsinline
+                      [muted]="tile.isLocal"
+                      class="w-full h-full object-cover"
+                    ></video>
+                  } @else {
+                    <div class="w-14 h-14 rounded-full bg-slate-800 border border-slate-700 text-white text-lg font-semibold flex items-center justify-center">
+                      {{ tile.name.slice(0, 1).toUpperCase() }}
+                    </div>
+                  }
+
+                  <div class="absolute bottom-2.5 left-2.5 px-2.5 py-1 bg-white border border-[#E2E8F0] rounded text-xs font-medium text-[#0F172A] flex items-center gap-2">
+                    <span>{{ tile.isLocal ? tile.name + ' (You)' : tile.name }}</span>
+                    @if (tile.isAudioMuted) {
+                      <span class="text-[10px] font-mono text-slate-500">Muted</span>
+                    }
+                  </div>
+                </div>
+              }
+            </div>
+          } @else {
+            <div class="flex-1 bg-slate-900 border border-[#E2E8F0] rounded-lg overflow-hidden flex items-center justify-center min-h-[340px] relative">
+              @if (hostTile(); as host) {
+                @if (host.videoTrack) {
+                  <video
+                    [appVideoTrack]="host.videoTrack"
+                    autoplay
+                    playsinline
+                    [muted]="host.isLocal"
+                    class="w-full h-full max-h-[72vh] object-contain"
+                  ></video>
+                } @else {
+                  <div class="text-center text-slate-300 px-6">
+                    <div class="w-16 h-16 mx-auto rounded-full bg-slate-800 border border-slate-700 text-white text-xl font-semibold flex items-center justify-center">
+                      {{ host.name.slice(0, 1).toUpperCase() }}
+                    </div>
+                    <p class="mt-3 text-sm">{{ host.name }} · Camera off</p>
+                  </div>
+                }
+              } @else {
+                <div class="text-sm text-slate-400">
+                  Waiting for host stream...
+                </div>
+              }
+            </div>
+          }
+        </div>
+
+        <footer class="mt-4 bg-white border border-[#E2E8F0] rounded-lg px-4 py-3 flex flex-wrap items-center justify-center gap-2.5">
+          @if (canPublish()) {
+            <button
+              type="button"
+              (click)="toggleMic()"
+              class="px-4 py-2 text-xs font-medium bg-white border border-[#E2E8F0] rounded-md text-[#0F172A] hover:bg-slate-50 cursor-pointer"
+            >
+              {{ micEnabled() ? 'Mute' : 'Unmute' }}
+            </button>
+
+            <button
+              type="button"
+              (click)="toggleCam()"
+              class="px-4 py-2 text-xs font-medium bg-white border border-[#E2E8F0] rounded-md text-[#0F172A] hover:bg-slate-50 cursor-pointer"
+            >
+              {{ camEnabled() ? 'Camera Off' : 'Camera On' }}
+            </button>
+          }
+
+          @if (info.type === 'call' || isHost()) {
+            <button
+              type="button"
+              (click)="copyCode()"
+              class="px-4 py-2 text-xs font-medium bg-white border border-[#E2E8F0] rounded-md text-[#0F172A] hover:bg-slate-50 cursor-pointer"
+            >
+              {{ copied() ? 'Copied' : 'Copy Code' }}
+            </button>
+          }
+
+          @if (info.type === 'broadcast' && isHost()) {
+            <button
+              type="button"
+              (click)="endBroadcast()"
+              [disabled]="ending()"
+              class="px-4 py-2 text-xs font-medium bg-red-600 text-white rounded-md hover:bg-red-700 disabled:opacity-50 cursor-pointer"
+            >
+              {{ ending() ? 'Ending...' : 'End Broadcast' }}
+            </button>
+          } @else {
+            <button
+              type="button"
+              (click)="leaveRoom()"
+              class="px-4 py-2 text-xs font-medium bg-[#0F172A] text-white rounded-md hover:bg-slate-800 cursor-pointer"
+            >
+              Leave
+            </button>
+          }
+        </footer>
+        }
+      }
+    </div>
+  `,
+})
+export class RoomComponent {
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly api = inject(ApiService);
+  private readonly platformId = inject(PLATFORM_ID);
+  private readonly destroyRef = inject(DestroyRef);
+  readonly auth = inject(AuthService);
+  readonly hasGoogleClientId = env.googleClientId.trim().length > 0;
+
+  private readonly audioContainer =
+    viewChild<ElementRef<HTMLElement>>('audioContainer');
+
+  private lkRoom: Room | null = null;
+  private copyTimer: ReturnType<typeof setTimeout> | null = null;
+  private leaving = false;
+  private currentCode = '';
+  private joinVersion = 0;
+
+  readonly loading = signal(true);
+  readonly error = signal<string | null>(null);
+  readonly mediaError = signal<string | null>(null);
+  readonly requiresAuth = signal(false);
+  readonly roomInfo = signal<RoomInfo | null>(null);
+  readonly tiles = signal<ParticipantTile[]>([]);
+  readonly micEnabled = signal(false);
+  readonly camEnabled = signal(false);
+  readonly needsAudioUnlock = signal(false);
+  readonly copied = signal(false);
+  readonly ending = signal(false);
+
+  readonly isHost = computed(() => {
+    const info = this.roomInfo();
+    const user = this.auth.user();
+    return Boolean(info && user && info.hostId === user.id);
+  });
+
+  readonly canPublish = computed(() => {
+    const info = this.roomInfo();
+    if (!info) {
+      return false;
+    }
+    return info.type === 'call' || this.isHost();
+  });
+
+  readonly hostTile = computed(() => {
+    const info = this.roomInfo();
+    if (!info) {
+      return null;
+    }
+    return (
+      this.tiles().find((tile) => tile.identity === info.hostId) ?? null
+    );
+  });
+
+  readonly callGridClass = computed(() => {
+    const count = this.tiles().length;
+    if (count <= 1) {
+      return 'grid grid-cols-1 max-w-3xl mx-auto w-full gap-4';
+    }
+    if (count === 2) {
+      return 'grid grid-cols-1 md:grid-cols-2 w-full gap-4';
+    }
+    return 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 w-full gap-4';
+  });
+
+  constructor() {
+    effect(() => {
+      const user = this.auth.user();
+      if (user && this.requiresAuth() && this.currentCode) {
+        this.requiresAuth.set(false);
+        void this.join(this.currentCode);
+      }
+    });
+
+    this.route.paramMap
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((params) => {
+        const rawCode = params.get('code') ?? '';
+        const code = rawCode.trim().toLowerCase();
+        this.currentCode = code;
+        if (!code) {
+          this.loading.set(false);
+          this.error.set('Missing room code.');
+          return;
+        }
+        void this.join(code);
+      });
+
+    this.destroyRef.onDestroy(() => {
+      this.leaving = true;
+      this.disconnectRoom();
+      if (this.copyTimer !== null) {
+        clearTimeout(this.copyTimer);
+      }
+    });
+  }
+
+  async toggleMic(): Promise<void> {
+    if (!this.lkRoom) {
+      return;
+    }
+    const target = !this.micEnabled();
+    try {
+      await this.lkRoom.localParticipant.setMicrophoneEnabled(target);
+      this.micEnabled.set(target);
+      this.syncParticipants();
+    } catch {
+      this.mediaError.set('Unable to access microphone.');
+    }
+  }
+
+  async toggleCam(): Promise<void> {
+    if (!this.lkRoom) {
+      return;
+    }
+    const target = !this.camEnabled();
+    try {
+      await this.lkRoom.localParticipant.setCameraEnabled(target);
+      this.camEnabled.set(target);
+      this.syncParticipants();
+    } catch {
+      this.mediaError.set('Unable to access camera.');
+    }
+  }
+
+  async unlockAudio(): Promise<void> {
+    if (!this.lkRoom) {
+      return;
+    }
+    await this.lkRoom.startAudio();
+    this.needsAudioUnlock.set(!this.lkRoom.canPlaybackAudio);
+  }
+
+  async copyCode(): Promise<void> {
+    const code = this.roomInfo()?.code;
+    if (!code || !isPlatformBrowser(this.platformId)) {
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(code);
+      this.copied.set(true);
+      if (this.copyTimer !== null) {
+        clearTimeout(this.copyTimer);
+      }
+      this.copyTimer = setTimeout(() => this.copied.set(false), 2000);
+    } catch {
+    }
+  }
+
+  leaveRoom(): void {
+    this.leaving = true;
+    this.disconnectRoom();
+    void this.router.navigate(['/app']);
+  }
+
+  async endBroadcast(): Promise<void> {
+    const code = this.roomInfo()?.code;
+    if (!code) {
+      return;
+    }
+    this.ending.set(true);
+    try {
+      await firstValueFrom(this.api.endRoom(code));
+      this.leaving = true;
+      this.disconnectRoom();
+      await this.router.navigate(['/app']);
+    } catch {
+      this.mediaError.set('Failed to end broadcast.');
+    } finally {
+      this.ending.set(false);
+    }
+  }
+
+  private async join(code: string): Promise<void> {
+    const version = ++this.joinVersion;
+    this.leaving = false;
+    this.disconnectRoom();
+    this.loading.set(true);
+    this.error.set(null);
+    this.mediaError.set(null);
+    this.requiresAuth.set(false);
+    this.roomInfo.set(null);
+    this.tiles.set([]);
+    this.micEnabled.set(false);
+    this.camEnabled.set(false);
+    this.needsAudioUnlock.set(false);
+
+    if (!isPlatformBrowser(this.platformId)) {
+      return;
+    }
+
+    await this.auth.loadSession();
+    if (version !== this.joinVersion) {
+      return;
+    }
+
+    try {
+      const res = await firstValueFrom(this.api.joinRoom(code));
+      if (version !== this.joinVersion) {
+        return;
+      }
+
+      this.roomInfo.set(res.room);
+
+      const lkRoom = new Room({
+        adaptiveStream: true,
+        dynacast: true,
+      });
+      this.lkRoom = lkRoom;
+
+      lkRoom.on(RoomEvent.TrackSubscribed, (track, _pub, participant) => {
+        if (track.kind === Track.Kind.Audio && !participant.isLocal) {
+          const el = track.attach();
+          this.audioContainer()?.nativeElement.appendChild(el);
+        }
+        this.syncParticipants();
+      });
+
+      lkRoom.on(RoomEvent.TrackUnsubscribed, (track) => {
+        if (track.kind === Track.Kind.Audio) {
+          for (const el of track.detach()) {
+            el.remove();
+          }
+        }
+        this.syncParticipants();
+      });
+
+      lkRoom.on(RoomEvent.LocalTrackPublished, () => this.syncParticipants());
+      lkRoom.on(RoomEvent.LocalTrackUnpublished, () => this.syncParticipants());
+      lkRoom.on(RoomEvent.ParticipantConnected, () => this.syncParticipants());
+      lkRoom.on(RoomEvent.ParticipantDisconnected, () =>
+        this.syncParticipants(),
+      );
+      lkRoom.on(RoomEvent.TrackMuted, () => this.syncParticipants());
+      lkRoom.on(RoomEvent.TrackUnmuted, () => this.syncParticipants());
+      lkRoom.on(RoomEvent.AudioPlaybackStatusChanged, () => {
+        this.needsAudioUnlock.set(!lkRoom.canPlaybackAudio);
+      });
+      lkRoom.on(RoomEvent.Disconnected, () => {
+        this.clearAudioElements();
+        this.tiles.set([]);
+        if (!this.leaving) {
+          this.error.set('This room has ended or disconnected.');
+        }
+      });
+
+      await lkRoom.connect(res.livekitUrl, res.token);
+      if (version !== this.joinVersion) {
+        void lkRoom.disconnect();
+        return;
+      }
+
+      this.needsAudioUnlock.set(!lkRoom.canPlaybackAudio);
+
+      const shouldPublish =
+        res.room.type === 'call' || res.room.hostId === this.auth.user()?.id;
+
+      if (shouldPublish) {
+        try {
+          await lkRoom.localParticipant.setCameraEnabled(true);
+          this.camEnabled.set(true);
+        } catch {
+          this.camEnabled.set(false);
+          this.mediaError.set(
+            'Camera permission denied or device unavailable.',
+          );
+        }
+
+        try {
+          await lkRoom.localParticipant.setMicrophoneEnabled(true);
+          this.micEnabled.set(true);
+        } catch {
+          this.micEnabled.set(false);
+          this.mediaError.update((prev) =>
+            prev
+              ? 'Camera and microphone permissions denied or unavailable.'
+              : 'Microphone permission denied or device unavailable.',
+          );
+        }
+      }
+
+      this.syncParticipants();
+      this.loading.set(false);
+    } catch (err: unknown) {
+      if (version !== this.joinVersion) {
+        return;
+      }
+      this.disconnectRoom();
+      this.loading.set(false);
+
+      if (err instanceof HttpErrorResponse) {
+        if (err.status === 401) {
+          this.requiresAuth.set(true);
+          return;
+        }
+        if (err.status === 404) {
+          this.error.set('Room not found or has ended.');
+          return;
+        }
+        if (err.status === 400) {
+          this.error.set('Invalid room code format.');
+          return;
+        }
+      }
+      this.error.set('Could not connect to the room.');
+    }
+  }
+
+  private syncParticipants(): void {
+    const lkRoom = this.lkRoom;
+    if (!lkRoom) {
+      this.tiles.set([]);
+      return;
+    }
+
+    const participants: Participant[] = [
+      lkRoom.localParticipant,
+      ...Array.from(lkRoom.remoteParticipants.values()),
+    ];
+
+    this.tiles.set(
+      participants.map((p) => {
+        const videoPub = p.getTrackPublication(Track.Source.Camera);
+        const audioPub = p.getTrackPublication(Track.Source.Microphone);
+        const videoTrack =
+          videoPub &&
+          videoPub.track &&
+          !videoPub.isMuted &&
+          (p.isLocal || videoPub.isSubscribed)
+            ? videoPub.track
+            : undefined;
+
+        return {
+          identity: p.identity,
+          name: p.name || (p.isLocal ? 'You' : 'Participant'),
+          isLocal: p.isLocal,
+          videoTrack,
+          isAudioMuted: audioPub ? audioPub.isMuted : true,
+        };
+      }),
+    );
+  }
+
+  private disconnectRoom(): void {
+    if (this.lkRoom) {
+      this.lkRoom.removeAllListeners();
+      void this.lkRoom.disconnect();
+      this.lkRoom = null;
+    }
+    this.clearAudioElements();
+  }
+
+  private clearAudioElements(): void {
+    const container = this.audioContainer()?.nativeElement;
+    if (container) {
+      container.innerHTML = '';
+    }
+  }
+}
