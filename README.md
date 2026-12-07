@@ -29,11 +29,13 @@ This creates the `migrations`, `migrations_lock`, `users`, `sessions`, and `room
 
 ## 4. Start Development Servers
 
-Run both backend and frontend together from the root directory:
+Run both backend and frontend together from the root directory with a single command:
 
 ```bash
-npm run dev
+npm start
 ```
+
+(or `npm run dev`)
 
 Or start them separately:
 
