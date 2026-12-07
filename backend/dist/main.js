@@ -83,12 +83,20 @@ async function createApp() {
 }
 let cachedHandler = null;
 async function handler(req, res) {
-    if (!cachedHandler) {
-        const { app } = await createApp();
-        await app.init();
-        cachedHandler = app.getHttpAdapter().getInstance();
+    try {
+        if (!cachedHandler) {
+            const { app } = await createApp();
+            await app.init();
+            cachedHandler = app.getHttpAdapter().getInstance();
+        }
+        cachedHandler(req, res);
     }
-    cachedHandler(req, res);
+    catch (err) {
+        console.error('Handler failed:', err);
+        res.statusCode = 500;
+        res.setHeader('Content-Type', 'application/json');
+        res.end(JSON.stringify({ message: 'Internal server error' }));
+    }
 }
 async function bootstrap() {
     const { app, port } = await createApp();
