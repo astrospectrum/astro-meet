@@ -97,4 +97,7 @@ async function bootstrap(): Promise<void> {
   await app.listen(port);
 }
 
-void bootstrap();
+void bootstrap().catch((err: unknown) => {
+  console.error('Bootstrap failed:', err);
+  process.exit(1);
+});

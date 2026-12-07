@@ -77,5 +77,8 @@ async function bootstrap() {
     const { app, port } = await createApp();
     await app.listen(port);
 }
-void bootstrap();
+void bootstrap().catch((err) => {
+    console.error('Bootstrap failed:', err);
+    process.exit(1);
+});
 //# sourceMappingURL=main.js.map
