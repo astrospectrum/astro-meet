@@ -32,6 +32,12 @@ interface ParticipantTile {
   isAudioMuted: boolean;
 }
 
+interface CameraOption {
+  deviceId: string;
+  shortLabel: string;
+  rawLabel: string;
+}
+
 @Directive({
   selector: 'video[appVideoTrack]',
   standalone: true,
@@ -242,6 +248,33 @@ export class VideoTrackDirective {
                 >
                   {{ camEnabled() ? 'Camera Off' : 'Camera On' }}
                 </button>
+
+                @if (camEnabled() && cameras().length === 2) {
+                  <button
+                    type="button"
+                    (click)="cycleCamera()"
+                    [disabled]="switchingCamera()"
+                    class="px-4 py-2 text-xs font-mono uppercase tracking-[0.12em] bg-[#F6F5F1] border border-[#E2DFD7] rounded-full text-[#0A0C10] hover:border-[#0A0C10] disabled:opacity-50 transition-colors cursor-pointer"
+                  >
+                    {{ switchingCamera() ? 'Switching...' : 'Flip Camera' }}
+                  </button>
+                } @else if (camEnabled() && cameras().length > 2) {
+                  <div class="inline-flex items-center gap-1 bg-[#F6F5F1] border border-[#E2DFD7] rounded-full p-0.5">
+                    @for (cam of cameras(); track cam.deviceId) {
+                      <button
+                        type="button"
+                        (click)="selectCamera(cam.deviceId)"
+                        [disabled]="switchingCamera()"
+                        [title]="cam.rawLabel"
+                        [class]="cam.deviceId === activeCameraId()
+                          ? 'px-3 py-1.5 text-[11px] font-mono uppercase tracking-[0.1em] bg-[#0A0C10] text-[#F6F5F1] rounded-full cursor-pointer'
+                          : 'px-3 py-1.5 text-[11px] font-mono uppercase tracking-[0.1em] text-[#5B616E] hover:text-[#0A0C10] rounded-full cursor-pointer'"
+                      >
+                        {{ cam.shortLabel }}
+                      </button>
+                    }
+                  </div>
+                }
               }
 
               @if (info.type === 'call' || isHost()) {
@@ -305,6 +338,9 @@ export class RoomComponent {
   readonly tiles = signal<ParticipantTile[]>([]);
   readonly micEnabled = signal(false);
   readonly camEnabled = signal(false);
+  readonly cameras = signal<CameraOption[]>([]);
+  readonly activeCameraId = signal<string | null>(null);
+  readonly switchingCamera = signal(false);
   readonly needsAudioUnlock = signal(false);
   readonly copied = signal(false);
   readonly ending = signal(false);
@@ -398,9 +434,41 @@ export class RoomComponent {
     try {
       await this.lkRoom.localParticipant.setCameraEnabled(target);
       this.camEnabled.set(target);
+      if (target) {
+        await this.refreshCameras();
+      }
       this.syncParticipants();
     } catch {
       this.mediaError.set('Unable to access camera.');
+    }
+  }
+
+  async cycleCamera(): Promise<void> {
+    const list = this.cameras();
+    if (list.length < 2) {
+      return;
+    }
+    const currentIdx = list.findIndex(
+      (c) => c.deviceId === this.activeCameraId(),
+    );
+    const nextCam = list[(currentIdx + 1) % list.length];
+    await this.selectCamera(nextCam.deviceId);
+  }
+
+  async selectCamera(deviceId: string): Promise<void> {
+    if (!this.lkRoom || deviceId === this.activeCameraId()) {
+      return;
+    }
+    this.switchingCamera.set(true);
+    this.mediaError.set(null);
+    try {
+      await this.lkRoom.switchActiveDevice('videoinput', deviceId);
+      this.activeCameraId.set(deviceId);
+      this.syncParticipants();
+    } catch {
+      this.mediaError.set('Unable to switch camera.');
+    } finally {
+      this.switchingCamera.set(false);
     }
   }
 
@@ -464,6 +532,8 @@ export class RoomComponent {
     this.tiles.set([]);
     this.micEnabled.set(false);
     this.camEnabled.set(false);
+    this.cameras.set([]);
+    this.activeCameraId.set(null);
     this.needsAudioUnlock.set(false);
 
     if (!isPlatformBrowser(this.platformId)) {
@@ -557,6 +627,7 @@ export class RoomComponent {
         try {
           await lkRoom.localParticipant.setCameraEnabled(true);
           this.camEnabled.set(true);
+          await this.refreshCameras();
         } catch {
           this.camEnabled.set(false);
           this.mediaError.set(
@@ -646,6 +717,65 @@ export class RoomComponent {
       this.lkRoom = null;
     }
     this.clearAudioElements();
+  }
+
+  private async refreshCameras(): Promise<void> {
+    if (
+      !isPlatformBrowser(this.platformId) ||
+      !navigator.mediaDevices?.enumerateDevices
+    ) {
+      return;
+    }
+    try {
+      const devices = await navigator.mediaDevices.enumerateDevices();
+      const videoInputs = devices.filter(
+        (d) => d.kind === 'videoinput' && Boolean(d.deviceId),
+      );
+      this.cameras.set(
+        videoInputs.map((d, idx) => ({
+          deviceId: d.deviceId,
+          shortLabel: this.formatCameraLabel(d.label, idx),
+          rawLabel: d.label || `Camera ${idx + 1}`,
+        })),
+      );
+
+      const activeId =
+        this.lkRoom?.localParticipant
+          .getTrackPublication(Track.Source.Camera)
+          ?.track?.mediaStreamTrack?.getSettings()?.deviceId ?? null;
+      if (activeId) {
+        this.activeCameraId.set(activeId);
+      } else if (videoInputs.length > 0 && !this.activeCameraId()) {
+        this.activeCameraId.set(videoInputs[0].deviceId);
+      }
+    } catch {
+    }
+  }
+
+  private formatCameraLabel(label: string, index: number): string {
+    const lower = label.toLowerCase();
+    if (lower.includes('0.5') || lower.includes('0.6') || lower.includes('ultra')) {
+      return '0.6x';
+    }
+    if (lower.includes('5x')) {
+      return '5x';
+    }
+    if (lower.includes('3x')) {
+      return '3x';
+    }
+    if (lower.includes('2x')) {
+      return '2x';
+    }
+    if (lower.includes('tele')) {
+      return 'Tele';
+    }
+    if (lower.includes('front') || lower.includes('facetime')) {
+      return 'Front';
+    }
+    if (lower.includes('back') || lower.includes('rear')) {
+      return 'Back';
+    }
+    return `Cam ${index + 1}`;
   }
 
   private clearAudioElements(): void {
