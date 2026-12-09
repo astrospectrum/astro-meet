@@ -185,7 +185,7 @@ export class VideoTrackDirective {
                         autoplay
                         playsinline
                         [muted]="tile.isLocal"
-                        class="w-full h-full object-cover"
+                        [class]="tile.isLocal && !isBackCamera() ? 'w-full h-full object-cover -scale-x-100' : 'w-full h-full object-cover'"
                       ></video>
                     } @else {
                       <div class="w-16 h-16 rounded-full bg-slate-800 border border-slate-700 text-white text-xl font-semibold flex items-center justify-center">
@@ -211,7 +211,7 @@ export class VideoTrackDirective {
                       autoplay
                       playsinline
                       [muted]="host.isLocal"
-                      class="w-full h-full max-h-[72vh] object-contain"
+                      [class]="host.isLocal && !isBackCamera() ? 'w-full h-full max-h-[72vh] object-contain -scale-x-100' : 'w-full h-full max-h-[72vh] object-contain'"
                     ></video>
                   } @else {
                     <div class="text-center text-slate-300 px-6">
@@ -357,6 +357,25 @@ export class RoomComponent {
       return false;
     }
     return info.type === 'call' || this.isHost();
+  });
+
+  readonly isBackCamera = computed(() => {
+    const activeId = this.activeCameraId();
+    const cam = this.cameras().find((c) => c.deviceId === activeId);
+    if (!cam) {
+      return false;
+    }
+    const lower = `${cam.shortLabel} ${cam.rawLabel}`.toLowerCase();
+    return (
+      lower.includes('back') ||
+      lower.includes('rear') ||
+      lower.includes('environment') ||
+      lower.includes('0.6x') ||
+      lower.includes('2x') ||
+      lower.includes('3x') ||
+      lower.includes('5x') ||
+      lower.includes('tele')
+    );
   });
 
   readonly hostTile = computed(() => {
@@ -557,7 +576,7 @@ export class RoomComponent {
         adaptiveStream: true,
         dynacast: true,
         videoCaptureDefaults: {
-          resolution: VideoPresets.h720.resolution,
+          resolution: VideoPresets.h1080.resolution,
           facingMode: 'user',
         },
         audioCaptureDefaults: {
@@ -567,11 +586,12 @@ export class RoomComponent {
         },
         publishDefaults: {
           simulcast: true,
+          videoSimulcastLayers: [VideoPresets.h540, VideoPresets.h720],
           videoEncoding: {
-            maxBitrate: 2_000_000,
+            maxBitrate: 3_500_000,
             maxFramerate: 30,
           },
-          degradationPreference: 'maintain-framerate',
+          degradationPreference: 'maintain-resolution',
         },
       });
       this.lkRoom = lkRoom;
