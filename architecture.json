@@ -1,0 +1,2005 @@
+{
+  "title": "astro-meet Full Architecture",
+  "version": 1,
+  "elements": [
+    {
+      "id": "hdr_title",
+      "type": "text",
+      "x": 60,
+      "y": 40,
+      "width": 621.6,
+      "height": 50,
+      "strokeColor": "#0f172a",
+      "fillColor": "transparent",
+      "fillStyle": "none",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "text": "ASTRO-MEET — FULL SYSTEM ARCHITECTURE",
+      "fontSize": 28,
+      "seed": 100097
+    },
+    {
+      "id": "hdr_sub",
+      "type": "text",
+      "x": 60,
+      "y": 82,
+      "width": 848.4000000000001,
+      "height": 25,
+      "strokeColor": "#64748b",
+      "fillColor": "transparent",
+      "fillStyle": "none",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "text": "Angular 19  |  NestJS 11  |  Kysely + Neon Postgres  |  LiveKit Cloud SFU  |  Google OAuth  |  Vercel",
+      "fontSize": 14,
+      "seed": 100194
+    },
+    {
+      "id": "f1_lane",
+      "type": "rectangle",
+      "x": 40,
+      "y": 140,
+      "width": 1660,
+      "height": 470,
+      "strokeColor": "#d6d3d1",
+      "fillColor": "#fafaf9",
+      "fillStyle": "solid",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "startBinding": null,
+      "endBinding": null,
+      "seed": 100291,
+      "text": ""
+    },
+    {
+      "id": "f1_title",
+      "type": "text",
+      "x": 65,
+      "y": 155,
+      "width": 485.99999999999994,
+      "height": 32,
+      "strokeColor": "#0f172a",
+      "fillColor": "transparent",
+      "fillStyle": "none",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "text": "FLOW 1 — GOOGLE LOGIN (POST /api/auth/google)",
+      "fontSize": 18,
+      "seed": 100388
+    },
+    {
+      "id": "f1_user",
+      "type": "rectangle",
+      "x": 70,
+      "y": 220,
+      "width": 210,
+      "height": 90,
+      "strokeColor": "#2563eb",
+      "fillColor": "#eff6ff",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "startBinding": null,
+      "endBinding": null,
+      "seed": 100485,
+      "text": "USER (Browser)\nGoogle Sign-In"
+    },
+    {
+      "id": "f1_oauth",
+      "type": "rectangle",
+      "x": 70,
+      "y": 420,
+      "width": 210,
+      "height": 90,
+      "strokeColor": "#059669",
+      "fillColor": "#ecfdf5",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "startBinding": null,
+      "endBinding": null,
+      "seed": 100582,
+      "text": "GOOGLE OAUTH\nReturns ID Token"
+    },
+    {
+      "id": "f1_mw",
+      "type": "rectangle",
+      "x": 370,
+      "y": 220,
+      "width": 240,
+      "height": 90,
+      "strokeColor": "#d97706",
+      "fillColor": "#fffbeb",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "startBinding": null,
+      "endBinding": null,
+      "seed": 100679,
+      "text": "MIDDLEWARE\nhelmet + CORS + CSRF Origin"
+    },
+    {
+      "id": "f1_rl",
+      "type": "rectangle",
+      "x": 690,
+      "y": 220,
+      "width": 210,
+      "height": 90,
+      "strokeColor": "#d97706",
+      "fillColor": "#fffbeb",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "startBinding": null,
+      "endBinding": null,
+      "seed": 100776,
+      "text": "RATE LIMITER\n15 req / 60s"
+    },
+    {
+      "id": "f1_err",
+      "type": "diamond",
+      "x": 720,
+      "y": 400,
+      "width": 150,
+      "height": 110,
+      "strokeColor": "#dc2626",
+      "fillColor": "#fef2f2",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "startBinding": null,
+      "endBinding": null,
+      "seed": 100873,
+      "text": "429 / 403\nERROR"
+    },
+    {
+      "id": "f1_auth",
+      "type": "rectangle",
+      "x": 980,
+      "y": 220,
+      "width": 240,
+      "height": 90,
+      "strokeColor": "#0f172a",
+      "fillColor": "#f8fafc",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "startBinding": null,
+      "endBinding": null,
+      "seed": 100970,
+      "text": "AUTH MODULE\nVerify Google ID Token"
+    },
+    {
+      "id": "f1_usr",
+      "type": "rectangle",
+      "x": 1310,
+      "y": 210,
+      "width": 170,
+      "height": 80,
+      "strokeColor": "#0f172a",
+      "fillColor": "#f8fafc",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "startBinding": null,
+      "endBinding": null,
+      "seed": 101067,
+      "text": "USERS REPO\nupsertGoogleUser"
+    },
+    {
+      "id": "f1_neonu",
+      "type": "rectangle",
+      "x": 1520,
+      "y": 210,
+      "width": 150,
+      "height": 80,
+      "strokeColor": "#7c3aed",
+      "fillColor": "#f5f3ff",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "startBinding": null,
+      "endBinding": null,
+      "seed": 101164,
+      "text": "NEON DB\nusers table"
+    },
+    {
+      "id": "f1_hash",
+      "type": "rectangle",
+      "x": 980,
+      "y": 390,
+      "width": 240,
+      "height": 95,
+      "strokeColor": "#0f172a",
+      "fillColor": "#f8fafc",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "startBinding": null,
+      "endBinding": null,
+      "seed": 101261,
+      "text": "SESSION TOKEN\nrandom 32B -> SHA-256\nSet HttpOnly cookie"
+    },
+    {
+      "id": "f1_neons",
+      "type": "rectangle",
+      "x": 1310,
+      "y": 390,
+      "width": 360,
+      "height": 95,
+      "strokeColor": "#7c3aed",
+      "fillColor": "#f5f3ff",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "startBinding": null,
+      "endBinding": null,
+      "seed": 101358,
+      "text": "AUTH REPO -> KYSELY -> NEON\nPrune expired + INSERT sessions (7d)"
+    },
+    {
+      "id": "f1_a1",
+      "type": "arrow",
+      "x": 175,
+      "y": 310,
+      "width": 0,
+      "height": 110,
+      "strokeColor": "#059669",
+      "fillColor": "transparent",
+      "fillStyle": "none",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "routing": "orthogonal",
+      "points": [
+        {
+          "x": 175,
+          "y": 310
+        },
+        {
+          "x": 175,
+          "y": 420
+        }
+      ],
+      "startBinding": {
+        "elementId": "f1_user",
+        "side": "bottom"
+      },
+      "endBinding": {
+        "elementId": "f1_oauth",
+        "side": "top"
+      },
+      "seed": 101455
+    },
+    {
+      "id": "f1_a2",
+      "type": "arrow",
+      "x": 280,
+      "y": 265,
+      "width": 90,
+      "height": 0,
+      "strokeColor": "#334155",
+      "fillColor": "transparent",
+      "fillStyle": "none",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "routing": "orthogonal",
+      "points": [
+        {
+          "x": 280,
+          "y": 265
+        },
+        {
+          "x": 370,
+          "y": 265
+        }
+      ],
+      "startBinding": {
+        "elementId": "f1_user",
+        "side": "right"
+      },
+      "endBinding": {
+        "elementId": "f1_mw",
+        "side": "left"
+      },
+      "seed": 101552
+    },
+    {
+      "id": "f1_a3",
+      "type": "arrow",
+      "x": 610,
+      "y": 265,
+      "width": 80,
+      "height": 0,
+      "strokeColor": "#334155",
+      "fillColor": "transparent",
+      "fillStyle": "none",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "routing": "orthogonal",
+      "points": [
+        {
+          "x": 610,
+          "y": 265
+        },
+        {
+          "x": 690,
+          "y": 265
+        }
+      ],
+      "startBinding": {
+        "elementId": "f1_mw",
+        "side": "right"
+      },
+      "endBinding": {
+        "elementId": "f1_rl",
+        "side": "left"
+      },
+      "seed": 101649
+    },
+    {
+      "id": "f1_a4",
+      "type": "arrow",
+      "x": 795,
+      "y": 310,
+      "width": 0,
+      "height": 90,
+      "strokeColor": "#dc2626",
+      "fillColor": "transparent",
+      "fillStyle": "none",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "routing": "orthogonal",
+      "points": [
+        {
+          "x": 795,
+          "y": 310
+        },
+        {
+          "x": 795,
+          "y": 400
+        }
+      ],
+      "startBinding": {
+        "elementId": "f1_rl",
+        "side": "bottom"
+      },
+      "endBinding": {
+        "elementId": "f1_err",
+        "side": "top"
+      },
+      "seed": 101746
+    },
+    {
+      "id": "f1_a5",
+      "type": "arrow",
+      "x": 900,
+      "y": 265,
+      "width": 80,
+      "height": 0,
+      "strokeColor": "#334155",
+      "fillColor": "transparent",
+      "fillStyle": "none",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "routing": "orthogonal",
+      "points": [
+        {
+          "x": 900,
+          "y": 265
+        },
+        {
+          "x": 980,
+          "y": 265
+        }
+      ],
+      "startBinding": {
+        "elementId": "f1_rl",
+        "side": "right"
+      },
+      "endBinding": {
+        "elementId": "f1_auth",
+        "side": "left"
+      },
+      "seed": 101843
+    },
+    {
+      "id": "f1_a6",
+      "type": "arrow",
+      "x": 1220,
+      "y": 265,
+      "width": 90,
+      "height": -15,
+      "strokeColor": "#334155",
+      "fillColor": "transparent",
+      "fillStyle": "none",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "routing": "orthogonal",
+      "points": [
+        {
+          "x": 1220,
+          "y": 265
+        },
+        {
+          "x": 1310,
+          "y": 250
+        }
+      ],
+      "startBinding": {
+        "elementId": "f1_auth",
+        "side": "right"
+      },
+      "endBinding": {
+        "elementId": "f1_usr",
+        "side": "left"
+      },
+      "seed": 101940
+    },
+    {
+      "id": "f1_a7",
+      "type": "arrow",
+      "x": 1480,
+      "y": 250,
+      "width": 40,
+      "height": 0,
+      "strokeColor": "#7c3aed",
+      "fillColor": "transparent",
+      "fillStyle": "none",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "routing": "orthogonal",
+      "points": [
+        {
+          "x": 1480,
+          "y": 250
+        },
+        {
+          "x": 1520,
+          "y": 250
+        }
+      ],
+      "startBinding": {
+        "elementId": "f1_usr",
+        "side": "right"
+      },
+      "endBinding": {
+        "elementId": "f1_neonu",
+        "side": "left"
+      },
+      "seed": 102037
+    },
+    {
+      "id": "f1_a8",
+      "type": "arrow",
+      "x": 1100,
+      "y": 310,
+      "width": 0,
+      "height": 80,
+      "strokeColor": "#334155",
+      "fillColor": "transparent",
+      "fillStyle": "none",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "routing": "orthogonal",
+      "points": [
+        {
+          "x": 1100,
+          "y": 310
+        },
+        {
+          "x": 1100,
+          "y": 390
+        }
+      ],
+      "startBinding": {
+        "elementId": "f1_auth",
+        "side": "bottom"
+      },
+      "endBinding": {
+        "elementId": "f1_hash",
+        "side": "top"
+      },
+      "seed": 102134
+    },
+    {
+      "id": "f1_a9",
+      "type": "arrow",
+      "x": 1220,
+      "y": 437.5,
+      "width": 90,
+      "height": 0,
+      "strokeColor": "#7c3aed",
+      "fillColor": "transparent",
+      "fillStyle": "none",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "routing": "orthogonal",
+      "points": [
+        {
+          "x": 1220,
+          "y": 437.5
+        },
+        {
+          "x": 1310,
+          "y": 437.5
+        }
+      ],
+      "startBinding": {
+        "elementId": "f1_hash",
+        "side": "right"
+      },
+      "endBinding": {
+        "elementId": "f1_neons",
+        "side": "left"
+      },
+      "seed": 102231
+    },
+    {
+      "id": "f2_lane",
+      "type": "rectangle",
+      "x": 40,
+      "y": 650,
+      "width": 1660,
+      "height": 350,
+      "strokeColor": "#d6d3d1",
+      "fillColor": "#fafaf9",
+      "fillStyle": "solid",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "startBinding": null,
+      "endBinding": null,
+      "seed": 102328,
+      "text": ""
+    },
+    {
+      "id": "f2_title",
+      "type": "text",
+      "x": 65,
+      "y": 665,
+      "width": 799.1999999999999,
+      "height": 32,
+      "strokeColor": "#0f172a",
+      "fillColor": "transparent",
+      "fillStyle": "none",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "text": "FLOW 2 — SESSION CHECK (GET /api/auth/me) & LOGOUT (POST /api/auth/logout)",
+      "fontSize": 18,
+      "seed": 102425
+    },
+    {
+      "id": "f2_user",
+      "type": "rectangle",
+      "x": 70,
+      "y": 725,
+      "width": 210,
+      "height": 90,
+      "strokeColor": "#2563eb",
+      "fillColor": "#eff6ff",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "startBinding": null,
+      "endBinding": null,
+      "seed": 102522,
+      "text": "USER (Angular)\nwithCredentials: true"
+    },
+    {
+      "id": "f2_mw",
+      "type": "rectangle",
+      "x": 370,
+      "y": 725,
+      "width": 240,
+      "height": 90,
+      "strokeColor": "#d97706",
+      "fillColor": "#fffbeb",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "startBinding": null,
+      "endBinding": null,
+      "seed": 102619,
+      "text": "MIDDLEWARE\nhelmet + CORS + CSRF"
+    },
+    {
+      "id": "f2_rl",
+      "type": "rectangle",
+      "x": 690,
+      "y": 725,
+      "width": 210,
+      "height": 90,
+      "strokeColor": "#d97706",
+      "fillColor": "#fffbeb",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "startBinding": null,
+      "endBinding": null,
+      "seed": 102716,
+      "text": "RATE LIMITER\n60 req / 60s"
+    },
+    {
+      "id": "f2_guard",
+      "type": "rectangle",
+      "x": 980,
+      "y": 725,
+      "width": 240,
+      "height": 90,
+      "strokeColor": "#d97706",
+      "fillColor": "#fffbeb",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "startBinding": null,
+      "endBinding": null,
+      "seed": 102813,
+      "text": "AUTH GUARD\nSHA-256(session cookie)"
+    },
+    {
+      "id": "f2_db",
+      "type": "rectangle",
+      "x": 1310,
+      "y": 725,
+      "width": 360,
+      "height": 90,
+      "strokeColor": "#7c3aed",
+      "fillColor": "#f5f3ff",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "startBinding": null,
+      "endBinding": null,
+      "seed": 102910,
+      "text": "KYSELY -> NEON\nsessions JOIN users (expires_at > now)"
+    },
+    {
+      "id": "f2_err",
+      "type": "diamond",
+      "x": 1025,
+      "y": 860,
+      "width": 150,
+      "height": 110,
+      "strokeColor": "#dc2626",
+      "fillColor": "#fef2f2",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "startBinding": null,
+      "endBinding": null,
+      "seed": 103007,
+      "text": "401 ERROR\nClear user"
+    },
+    {
+      "id": "f2_out",
+      "type": "rectangle",
+      "x": 1310,
+      "y": 865,
+      "width": 360,
+      "height": 95,
+      "strokeColor": "#0f172a",
+      "fillColor": "#f8fafc",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "startBinding": null,
+      "endBinding": null,
+      "seed": 103104,
+      "text": "POST /api/auth/logout\nDelete session row + Clear cookie"
+    },
+    {
+      "id": "f2_a1",
+      "type": "arrow",
+      "x": 280,
+      "y": 770,
+      "width": 90,
+      "height": 0,
+      "strokeColor": "#334155",
+      "fillColor": "transparent",
+      "fillStyle": "none",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "routing": "orthogonal",
+      "points": [
+        {
+          "x": 280,
+          "y": 770
+        },
+        {
+          "x": 370,
+          "y": 770
+        }
+      ],
+      "startBinding": {
+        "elementId": "f2_user",
+        "side": "right"
+      },
+      "endBinding": {
+        "elementId": "f2_mw",
+        "side": "left"
+      },
+      "seed": 103201
+    },
+    {
+      "id": "f2_a2",
+      "type": "arrow",
+      "x": 610,
+      "y": 770,
+      "width": 80,
+      "height": 0,
+      "strokeColor": "#334155",
+      "fillColor": "transparent",
+      "fillStyle": "none",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "routing": "orthogonal",
+      "points": [
+        {
+          "x": 610,
+          "y": 770
+        },
+        {
+          "x": 690,
+          "y": 770
+        }
+      ],
+      "startBinding": {
+        "elementId": "f2_mw",
+        "side": "right"
+      },
+      "endBinding": {
+        "elementId": "f2_rl",
+        "side": "left"
+      },
+      "seed": 103298
+    },
+    {
+      "id": "f2_a3",
+      "type": "arrow",
+      "x": 900,
+      "y": 770,
+      "width": 80,
+      "height": 0,
+      "strokeColor": "#334155",
+      "fillColor": "transparent",
+      "fillStyle": "none",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "routing": "orthogonal",
+      "points": [
+        {
+          "x": 900,
+          "y": 770
+        },
+        {
+          "x": 980,
+          "y": 770
+        }
+      ],
+      "startBinding": {
+        "elementId": "f2_rl",
+        "side": "right"
+      },
+      "endBinding": {
+        "elementId": "f2_guard",
+        "side": "left"
+      },
+      "seed": 103395
+    },
+    {
+      "id": "f2_a4",
+      "type": "arrow",
+      "x": 1220,
+      "y": 770,
+      "width": 90,
+      "height": 0,
+      "strokeColor": "#7c3aed",
+      "fillColor": "transparent",
+      "fillStyle": "none",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "routing": "orthogonal",
+      "points": [
+        {
+          "x": 1220,
+          "y": 770
+        },
+        {
+          "x": 1310,
+          "y": 770
+        }
+      ],
+      "startBinding": {
+        "elementId": "f2_guard",
+        "side": "right"
+      },
+      "endBinding": {
+        "elementId": "f2_db",
+        "side": "left"
+      },
+      "seed": 103492
+    },
+    {
+      "id": "f2_a5",
+      "type": "arrow",
+      "x": 1100,
+      "y": 815,
+      "width": 0,
+      "height": 45,
+      "strokeColor": "#dc2626",
+      "fillColor": "transparent",
+      "fillStyle": "none",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "routing": "orthogonal",
+      "points": [
+        {
+          "x": 1100,
+          "y": 815
+        },
+        {
+          "x": 1100,
+          "y": 860
+        }
+      ],
+      "startBinding": {
+        "elementId": "f2_guard",
+        "side": "bottom"
+      },
+      "endBinding": {
+        "elementId": "f2_err",
+        "side": "top"
+      },
+      "seed": 103589
+    },
+    {
+      "id": "f2_a6",
+      "type": "arrow",
+      "x": 1490,
+      "y": 815,
+      "width": 0,
+      "height": 50,
+      "strokeColor": "#334155",
+      "fillColor": "transparent",
+      "fillStyle": "none",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "routing": "orthogonal",
+      "points": [
+        {
+          "x": 1490,
+          "y": 815
+        },
+        {
+          "x": 1490,
+          "y": 865
+        }
+      ],
+      "startBinding": {
+        "elementId": "f2_db",
+        "side": "bottom"
+      },
+      "endBinding": {
+        "elementId": "f2_out",
+        "side": "top"
+      },
+      "seed": 103686
+    },
+    {
+      "id": "f3_lane",
+      "type": "rectangle",
+      "x": 40,
+      "y": 1040,
+      "width": 1660,
+      "height": 390,
+      "strokeColor": "#d6d3d1",
+      "fillColor": "#fafaf9",
+      "fillStyle": "solid",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "startBinding": null,
+      "endBinding": null,
+      "seed": 103783,
+      "text": ""
+    },
+    {
+      "id": "f3_title",
+      "type": "text",
+      "x": 65,
+      "y": 1055,
+      "width": 593.9999999999999,
+      "height": 32,
+      "strokeColor": "#0f172a",
+      "fillColor": "transparent",
+      "fillStyle": "none",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "text": "FLOW 3 — CREATE CALL / BROADCAST & LIST LIVE BROADCASTS",
+      "fontSize": 18,
+      "seed": 103880
+    },
+    {
+      "id": "f3_user",
+      "type": "rectangle",
+      "x": 70,
+      "y": 1115,
+      "width": 210,
+      "height": 95,
+      "strokeColor": "#2563eb",
+      "fillColor": "#eff6ff",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "startBinding": null,
+      "endBinding": null,
+      "seed": 103977,
+      "text": "USER (/app)\nStart Call / Go Live"
+    },
+    {
+      "id": "f3_mw",
+      "type": "rectangle",
+      "x": 370,
+      "y": 1115,
+      "width": 240,
+      "height": 95,
+      "strokeColor": "#d97706",
+      "fillColor": "#fffbeb",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "startBinding": null,
+      "endBinding": null,
+      "seed": 104074,
+      "text": "MIDDLEWARE + THROTTLE\nOrigin CSRF + 15 req/60s"
+    },
+    {
+      "id": "f3_guard",
+      "type": "rectangle",
+      "x": 690,
+      "y": 1115,
+      "width": 210,
+      "height": 95,
+      "strokeColor": "#d97706",
+      "fillColor": "#fffbeb",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "startBinding": null,
+      "endBinding": null,
+      "seed": 104171,
+      "text": "AUTH GUARD\nValid session required"
+    },
+    {
+      "id": "f3_svc",
+      "type": "rectangle",
+      "x": 980,
+      "y": 1105,
+      "width": 250,
+      "height": 115,
+      "strokeColor": "#0f172a",
+      "fillColor": "#f8fafc",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "startBinding": null,
+      "endBinding": null,
+      "seed": 104268,
+      "text": "ROOMS SERVICE\ncrypto.randomBytes xxxx-xxxx\nTrim title <= 80 chars"
+    },
+    {
+      "id": "f3_db",
+      "type": "rectangle",
+      "x": 1310,
+      "y": 1105,
+      "width": 360,
+      "height": 115,
+      "strokeColor": "#7c3aed",
+      "fillColor": "#f5f3ff",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "startBinding": null,
+      "endBinding": null,
+      "seed": 104365,
+      "text": "ROOMS REPO -> NEON\nINSERT rooms (is_live = true)"
+    },
+    {
+      "id": "f3_lk",
+      "type": "rectangle",
+      "x": 980,
+      "y": 1275,
+      "width": 250,
+      "height": 100,
+      "strokeColor": "#059669",
+      "fillColor": "#ecfdf5",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "startBinding": null,
+      "endBinding": null,
+      "seed": 104462,
+      "text": "LIVEKIT AccessToken\n2h TTL, canPublish: true"
+    },
+    {
+      "id": "f3_list",
+      "type": "rectangle",
+      "x": 70,
+      "y": 1275,
+      "width": 270,
+      "height": 100,
+      "strokeColor": "#2563eb",
+      "fillColor": "#eff6ff",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "startBinding": null,
+      "endBinding": null,
+      "seed": 104559,
+      "text": "GET /api/rooms/broadcasts\nPublic, ?limit<=50&offset"
+    },
+    {
+      "id": "f3_listdb",
+      "type": "rectangle",
+      "x": 420,
+      "y": 1275,
+      "width": 480,
+      "height": 100,
+      "strokeColor": "#7c3aed",
+      "fillColor": "#f5f3ff",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "startBinding": null,
+      "endBinding": null,
+      "seed": 104656,
+      "text": "ROOMS REPO -> NEON\nWHERE is_live=true AND type=broadcast (idx_rooms_live_broadcasts)"
+    },
+    {
+      "id": "f3_a1",
+      "type": "arrow",
+      "x": 280,
+      "y": 1162.5,
+      "width": 90,
+      "height": 0,
+      "strokeColor": "#334155",
+      "fillColor": "transparent",
+      "fillStyle": "none",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "routing": "orthogonal",
+      "points": [
+        {
+          "x": 280,
+          "y": 1162.5
+        },
+        {
+          "x": 370,
+          "y": 1162.5
+        }
+      ],
+      "startBinding": {
+        "elementId": "f3_user",
+        "side": "right"
+      },
+      "endBinding": {
+        "elementId": "f3_mw",
+        "side": "left"
+      },
+      "seed": 104753
+    },
+    {
+      "id": "f3_a2",
+      "type": "arrow",
+      "x": 610,
+      "y": 1162.5,
+      "width": 80,
+      "height": 0,
+      "strokeColor": "#334155",
+      "fillColor": "transparent",
+      "fillStyle": "none",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "routing": "orthogonal",
+      "points": [
+        {
+          "x": 610,
+          "y": 1162.5
+        },
+        {
+          "x": 690,
+          "y": 1162.5
+        }
+      ],
+      "startBinding": {
+        "elementId": "f3_mw",
+        "side": "right"
+      },
+      "endBinding": {
+        "elementId": "f3_guard",
+        "side": "left"
+      },
+      "seed": 104850
+    },
+    {
+      "id": "f3_a3",
+      "type": "arrow",
+      "x": 900,
+      "y": 1162.5,
+      "width": 80,
+      "height": 0,
+      "strokeColor": "#334155",
+      "fillColor": "transparent",
+      "fillStyle": "none",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "routing": "orthogonal",
+      "points": [
+        {
+          "x": 900,
+          "y": 1162.5
+        },
+        {
+          "x": 980,
+          "y": 1162.5
+        }
+      ],
+      "startBinding": {
+        "elementId": "f3_guard",
+        "side": "right"
+      },
+      "endBinding": {
+        "elementId": "f3_svc",
+        "side": "left"
+      },
+      "seed": 104947
+    },
+    {
+      "id": "f3_a4",
+      "type": "arrow",
+      "x": 1230,
+      "y": 1162.5,
+      "width": 80,
+      "height": 0,
+      "strokeColor": "#7c3aed",
+      "fillColor": "transparent",
+      "fillStyle": "none",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "routing": "orthogonal",
+      "points": [
+        {
+          "x": 1230,
+          "y": 1162.5
+        },
+        {
+          "x": 1310,
+          "y": 1162.5
+        }
+      ],
+      "startBinding": {
+        "elementId": "f3_svc",
+        "side": "right"
+      },
+      "endBinding": {
+        "elementId": "f3_db",
+        "side": "left"
+      },
+      "seed": 105044
+    },
+    {
+      "id": "f3_a5",
+      "type": "arrow",
+      "x": 1105,
+      "y": 1220,
+      "width": 0,
+      "height": 55,
+      "strokeColor": "#059669",
+      "fillColor": "transparent",
+      "fillStyle": "none",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "routing": "orthogonal",
+      "points": [
+        {
+          "x": 1105,
+          "y": 1220
+        },
+        {
+          "x": 1105,
+          "y": 1275
+        }
+      ],
+      "startBinding": {
+        "elementId": "f3_svc",
+        "side": "bottom"
+      },
+      "endBinding": {
+        "elementId": "f3_lk",
+        "side": "top"
+      },
+      "seed": 105141
+    },
+    {
+      "id": "f3_a6",
+      "type": "arrow",
+      "x": 340,
+      "y": 1325,
+      "width": 80,
+      "height": 0,
+      "strokeColor": "#7c3aed",
+      "fillColor": "transparent",
+      "fillStyle": "none",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "routing": "orthogonal",
+      "points": [
+        {
+          "x": 340,
+          "y": 1325
+        },
+        {
+          "x": 420,
+          "y": 1325
+        }
+      ],
+      "startBinding": {
+        "elementId": "f3_list",
+        "side": "right"
+      },
+      "endBinding": {
+        "elementId": "f3_listdb",
+        "side": "left"
+      },
+      "seed": 105238
+    },
+    {
+      "id": "f4_lane",
+      "type": "rectangle",
+      "x": 40,
+      "y": 1470,
+      "width": 1660,
+      "height": 410,
+      "strokeColor": "#d6d3d1",
+      "fillColor": "#fafaf9",
+      "fillStyle": "solid",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "startBinding": null,
+      "endBinding": null,
+      "seed": 105335,
+      "text": ""
+    },
+    {
+      "id": "f4_title",
+      "type": "text",
+      "x": 65,
+      "y": 1485,
+      "width": 734.4,
+      "height": 32,
+      "strokeColor": "#0f172a",
+      "fillColor": "transparent",
+      "fillStyle": "none",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "text": "FLOW 4 — JOIN ROOM (POST /api/rooms/:code/join) & LIVEKIT WEBRTC SFU",
+      "fontSize": 18,
+      "seed": 105432
+    },
+    {
+      "id": "f4_user",
+      "type": "rectangle",
+      "x": 70,
+      "y": 1560,
+      "width": 210,
+      "height": 95,
+      "strokeColor": "#2563eb",
+      "fillColor": "#eff6ff",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "startBinding": null,
+      "endBinding": null,
+      "seed": 105529,
+      "text": "USER (/room/:code)\nCall or Broadcast"
+    },
+    {
+      "id": "f4_opt",
+      "type": "rectangle",
+      "x": 350,
+      "y": 1560,
+      "width": 230,
+      "height": 95,
+      "strokeColor": "#d97706",
+      "fillColor": "#fffbeb",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "startBinding": null,
+      "endBinding": null,
+      "seed": 105626,
+      "text": "THROTTLE (30/60s)\nOptionalAuthGuard"
+    },
+    {
+      "id": "f4_val",
+      "type": "rectangle",
+      "x": 650,
+      "y": 1560,
+      "width": 260,
+      "height": 95,
+      "strokeColor": "#0f172a",
+      "fillColor": "#f8fafc",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "startBinding": null,
+      "endBinding": null,
+      "seed": 105723,
+      "text": "ROOMS SERVICE\nRegex ^[a-z0-9]{4}-[a-z0-9]{4}$\nNeon lookup is_live = true"
+    },
+    {
+      "id": "f4_err",
+      "type": "diamond",
+      "x": 705,
+      "y": 1715,
+      "width": 150,
+      "height": 115,
+      "strokeColor": "#dc2626",
+      "fillColor": "#fef2f2",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "startBinding": null,
+      "endBinding": null,
+      "seed": 105820,
+      "text": "404 ERROR\nEnded / Missing"
+    },
+    {
+      "id": "f4_call",
+      "type": "rectangle",
+      "x": 990,
+      "y": 1525,
+      "width": 270,
+      "height": 90,
+      "strokeColor": "#0f172a",
+      "fillColor": "#f8fafc",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "startBinding": null,
+      "endBinding": null,
+      "seed": 105917,
+      "text": "PRIVATE CALL\nRequires req.user (else 401)\ncanPublish: true"
+    },
+    {
+      "id": "f4_bc",
+      "type": "rectangle",
+      "x": 990,
+      "y": 1650,
+      "width": 270,
+      "height": 90,
+      "strokeColor": "#0f172a",
+      "fillColor": "#f8fafc",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "startBinding": null,
+      "endBinding": null,
+      "seed": 106014,
+      "text": "PUBLIC BROADCAST\nGuest or User allowed\ncanPublish: user.id === host_id"
+    },
+    {
+      "id": "f4_sfu",
+      "type": "rectangle",
+      "x": 1340,
+      "y": 1560,
+      "width": 330,
+      "height": 130,
+      "strokeColor": "#059669",
+      "fillColor": "#ecfdf5",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "startBinding": null,
+      "endBinding": null,
+      "seed": 106111,
+      "text": "LIVEKIT CLOUD SFU\n1080p30, 3.5Mbps, simulcast\n540p/720p floor, cam switch + mirror"
+    },
+    {
+      "id": "f4_a1",
+      "type": "arrow",
+      "x": 280,
+      "y": 1607.5,
+      "width": 70,
+      "height": 0,
+      "strokeColor": "#334155",
+      "fillColor": "transparent",
+      "fillStyle": "none",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "routing": "orthogonal",
+      "points": [
+        {
+          "x": 280,
+          "y": 1607.5
+        },
+        {
+          "x": 350,
+          "y": 1607.5
+        }
+      ],
+      "startBinding": {
+        "elementId": "f4_user",
+        "side": "right"
+      },
+      "endBinding": {
+        "elementId": "f4_opt",
+        "side": "left"
+      },
+      "seed": 106208
+    },
+    {
+      "id": "f4_a2",
+      "type": "arrow",
+      "x": 580,
+      "y": 1607.5,
+      "width": 70,
+      "height": 0,
+      "strokeColor": "#334155",
+      "fillColor": "transparent",
+      "fillStyle": "none",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "routing": "orthogonal",
+      "points": [
+        {
+          "x": 580,
+          "y": 1607.5
+        },
+        {
+          "x": 650,
+          "y": 1607.5
+        }
+      ],
+      "startBinding": {
+        "elementId": "f4_opt",
+        "side": "right"
+      },
+      "endBinding": {
+        "elementId": "f4_val",
+        "side": "left"
+      },
+      "seed": 106305
+    },
+    {
+      "id": "f4_a3",
+      "type": "arrow",
+      "x": 780,
+      "y": 1655,
+      "width": 0,
+      "height": 60,
+      "strokeColor": "#dc2626",
+      "fillColor": "transparent",
+      "fillStyle": "none",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "routing": "orthogonal",
+      "points": [
+        {
+          "x": 780,
+          "y": 1655
+        },
+        {
+          "x": 780,
+          "y": 1715
+        }
+      ],
+      "startBinding": {
+        "elementId": "f4_val",
+        "side": "bottom"
+      },
+      "endBinding": {
+        "elementId": "f4_err",
+        "side": "top"
+      },
+      "seed": 106402
+    },
+    {
+      "id": "f4_a4",
+      "type": "arrow",
+      "x": 910,
+      "y": 1607.5,
+      "width": 80,
+      "height": -37.5,
+      "strokeColor": "#334155",
+      "fillColor": "transparent",
+      "fillStyle": "none",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "routing": "orthogonal",
+      "points": [
+        {
+          "x": 910,
+          "y": 1607.5
+        },
+        {
+          "x": 990,
+          "y": 1570
+        }
+      ],
+      "startBinding": {
+        "elementId": "f4_val",
+        "side": "right"
+      },
+      "endBinding": {
+        "elementId": "f4_call",
+        "side": "left"
+      },
+      "seed": 106499
+    },
+    {
+      "id": "f4_a5",
+      "type": "arrow",
+      "x": 910,
+      "y": 1607.5,
+      "width": 80,
+      "height": 87.5,
+      "strokeColor": "#334155",
+      "fillColor": "transparent",
+      "fillStyle": "none",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "routing": "orthogonal",
+      "points": [
+        {
+          "x": 910,
+          "y": 1607.5
+        },
+        {
+          "x": 990,
+          "y": 1695
+        }
+      ],
+      "startBinding": {
+        "elementId": "f4_val",
+        "side": "right"
+      },
+      "endBinding": {
+        "elementId": "f4_bc",
+        "side": "left"
+      },
+      "seed": 106596
+    },
+    {
+      "id": "f4_a6",
+      "type": "arrow",
+      "x": 1260,
+      "y": 1570,
+      "width": 80,
+      "height": 55,
+      "strokeColor": "#059669",
+      "fillColor": "transparent",
+      "fillStyle": "none",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "routing": "orthogonal",
+      "points": [
+        {
+          "x": 1260,
+          "y": 1570
+        },
+        {
+          "x": 1340,
+          "y": 1625
+        }
+      ],
+      "startBinding": {
+        "elementId": "f4_call",
+        "side": "right"
+      },
+      "endBinding": {
+        "elementId": "f4_sfu",
+        "side": "left"
+      },
+      "seed": 106693
+    },
+    {
+      "id": "f4_a7",
+      "type": "arrow",
+      "x": 1260,
+      "y": 1695,
+      "width": 80,
+      "height": -70,
+      "strokeColor": "#059669",
+      "fillColor": "transparent",
+      "fillStyle": "none",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "routing": "orthogonal",
+      "points": [
+        {
+          "x": 1260,
+          "y": 1695
+        },
+        {
+          "x": 1340,
+          "y": 1625
+        }
+      ],
+      "startBinding": {
+        "elementId": "f4_bc",
+        "side": "right"
+      },
+      "endBinding": {
+        "elementId": "f4_sfu",
+        "side": "left"
+      },
+      "seed": 106790
+    },
+    {
+      "id": "f5_lane",
+      "type": "rectangle",
+      "x": 40,
+      "y": 1920,
+      "width": 1660,
+      "height": 610,
+      "strokeColor": "#d6d3d1",
+      "fillColor": "#fafaf9",
+      "fillStyle": "solid",
+      "strokeWidth": 1,
+      "strokeStyle": "solid",
+      "startBinding": null,
+      "endBinding": null,
+      "seed": 106887,
+      "text": ""
+    },
+    {
+      "id": "f5_title",
+      "type": "text",
+      "x": 65,
+      "y": 1935,
+      "width": 680.4,
+      "height": 32,
+      "strokeColor": "#0f172a",
+      "fillColor": "transparent",
+      "fillStyle": "none",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "text": "FLOW 5 — END ROOM (POST /api/rooms/:code/end) & LIVEKIT WEBHOOK",
+      "fontSize": 18,
+      "seed": 106984
+    },
+    {
+      "id": "f5_host",
+      "type": "rectangle",
+      "x": 70,
+      "y": 2000,
+      "width": 230,
+      "height": 90,
+      "strokeColor": "#2563eb",
+      "fillColor": "#eff6ff",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "startBinding": null,
+      "endBinding": null,
+      "seed": 107081,
+      "text": "HOST\nClicks End Broadcast"
+    },
+    {
+      "id": "f5_auth",
+      "type": "rectangle",
+      "x": 380,
+      "y": 2000,
+      "width": 270,
+      "height": 90,
+      "strokeColor": "#d97706",
+      "fillColor": "#fffbeb",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "startBinding": null,
+      "endBinding": null,
+      "seed": 107178,
+      "text": "AUTH GUARD + HOST CHECK\nroom.host_id === user.id"
+    },
+    {
+      "id": "f5_err403",
+      "type": "diamond",
+      "x": 440,
+      "y": 2120,
+      "width": 150,
+      "height": 110,
+      "strokeColor": "#dc2626",
+      "fillColor": "#fef2f2",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "startBinding": null,
+      "endBinding": null,
+      "seed": 107275,
+      "text": "403 ERROR\nNot Host"
+    },
+    {
+      "id": "f5_end",
+      "type": "rectangle",
+      "x": 740,
+      "y": 2000,
+      "width": 340,
+      "height": 90,
+      "strokeColor": "#7c3aed",
+      "fillColor": "#f5f3ff",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "startBinding": null,
+      "endBinding": null,
+      "seed": 107372,
+      "text": "NEON + LIVEKIT\nis_live = false + deleteRoom(code)"
+    },
+    {
+      "id": "f5_a1",
+      "type": "arrow",
+      "x": 300,
+      "y": 2045,
+      "width": 80,
+      "height": 0,
+      "strokeColor": "#334155",
+      "fillColor": "transparent",
+      "fillStyle": "none",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "routing": "orthogonal",
+      "points": [
+        {
+          "x": 300,
+          "y": 2045
+        },
+        {
+          "x": 380,
+          "y": 2045
+        }
+      ],
+      "startBinding": {
+        "elementId": "f5_host",
+        "side": "right"
+      },
+      "endBinding": {
+        "elementId": "f5_auth",
+        "side": "left"
+      },
+      "seed": 107469
+    },
+    {
+      "id": "f5_a2",
+      "type": "arrow",
+      "x": 515,
+      "y": 2090,
+      "width": 0,
+      "height": 30,
+      "strokeColor": "#dc2626",
+      "fillColor": "transparent",
+      "fillStyle": "none",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "routing": "orthogonal",
+      "points": [
+        {
+          "x": 515,
+          "y": 2090
+        },
+        {
+          "x": 515,
+          "y": 2120
+        }
+      ],
+      "startBinding": {
+        "elementId": "f5_auth",
+        "side": "bottom"
+      },
+      "endBinding": {
+        "elementId": "f5_err403",
+        "side": "top"
+      },
+      "seed": 107566
+    },
+    {
+      "id": "f5_a3",
+      "type": "arrow",
+      "x": 650,
+      "y": 2045,
+      "width": 90,
+      "height": 0,
+      "strokeColor": "#334155",
+      "fillColor": "transparent",
+      "fillStyle": "none",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "routing": "orthogonal",
+      "points": [
+        {
+          "x": 650,
+          "y": 2045
+        },
+        {
+          "x": 740,
+          "y": 2045
+        }
+      ],
+      "startBinding": {
+        "elementId": "f5_auth",
+        "side": "right"
+      },
+      "endBinding": {
+        "elementId": "f5_end",
+        "side": "left"
+      },
+      "seed": 107663
+    },
+    {
+      "id": "f5_wh",
+      "type": "rectangle",
+      "x": 70,
+      "y": 2270,
+      "width": 270,
+      "height": 95,
+      "strokeColor": "#059669",
+      "fillColor": "#ecfdf5",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "startBinding": null,
+      "endBinding": null,
+      "seed": 107760,
+      "text": "LIVEKIT CLOUD WEBHOOK\nPOST /api/rooms/webhook\n@SkipThrottle, skips CSRF"
+    },
+    {
+      "id": "f5_sig",
+      "type": "rectangle",
+      "x": 420,
+      "y": 2270,
+      "width": 290,
+      "height": 95,
+      "strokeColor": "#d97706",
+      "fillColor": "#fffbeb",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "startBinding": null,
+      "endBinding": null,
+      "seed": 107857,
+      "text": "WebhookReceiver.receive()\nVerify rawBody + signature"
+    },
+    {
+      "id": "f5_wherr",
+      "type": "diamond",
+      "x": 490,
+      "y": 2380,
+      "width": 150,
+      "height": 110,
+      "strokeColor": "#dc2626",
+      "fillColor": "#fef2f2",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "startBinding": null,
+      "endBinding": null,
+      "seed": 107954,
+      "text": "401 ERROR\nBad Sig"
+    },
+    {
+      "id": "f5_whdb",
+      "type": "rectangle",
+      "x": 790,
+      "y": 2270,
+      "width": 340,
+      "height": 95,
+      "strokeColor": "#7c3aed",
+      "fillColor": "#f5f3ff",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "startBinding": null,
+      "endBinding": null,
+      "seed": 108051,
+      "text": "ON room_finished\nNEON rooms: is_live = false"
+    },
+    {
+      "id": "f5_a4",
+      "type": "arrow",
+      "x": 340,
+      "y": 2317.5,
+      "width": 80,
+      "height": 0,
+      "strokeColor": "#334155",
+      "fillColor": "transparent",
+      "fillStyle": "none",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "routing": "orthogonal",
+      "points": [
+        {
+          "x": 340,
+          "y": 2317.5
+        },
+        {
+          "x": 420,
+          "y": 2317.5
+        }
+      ],
+      "startBinding": {
+        "elementId": "f5_wh",
+        "side": "right"
+      },
+      "endBinding": {
+        "elementId": "f5_sig",
+        "side": "left"
+      },
+      "seed": 108148
+    },
+    {
+      "id": "f5_a5",
+      "type": "arrow",
+      "x": 565,
+      "y": 2365,
+      "width": 0,
+      "height": 15,
+      "strokeColor": "#dc2626",
+      "fillColor": "transparent",
+      "fillStyle": "none",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "routing": "orthogonal",
+      "points": [
+        {
+          "x": 565,
+          "y": 2365
+        },
+        {
+          "x": 565,
+          "y": 2380
+        }
+      ],
+      "startBinding": {
+        "elementId": "f5_sig",
+        "side": "bottom"
+      },
+      "endBinding": {
+        "elementId": "f5_wherr",
+        "side": "top"
+      },
+      "seed": 108245
+    },
+    {
+      "id": "f5_a6",
+      "type": "arrow",
+      "x": 710,
+      "y": 2317.5,
+      "width": 80,
+      "height": 0,
+      "strokeColor": "#334155",
+      "fillColor": "transparent",
+      "fillStyle": "none",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "routing": "orthogonal",
+      "points": [
+        {
+          "x": 710,
+          "y": 2317.5
+        },
+        {
+          "x": 790,
+          "y": 2317.5
+        }
+      ],
+      "startBinding": {
+        "elementId": "f5_sig",
+        "side": "right"
+      },
+      "endBinding": {
+        "elementId": "f5_whdb",
+        "side": "left"
+      },
+      "seed": 108342
+    }
+  ]
+}

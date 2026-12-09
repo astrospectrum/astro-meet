@@ -230,8 +230,8 @@ export class VideoTrackDirective {
             }
           </div>
 
-          <footer class="mt-4 flex justify-center">
-            <div class="bg-white border border-[#E2DFD7] rounded-full px-3 py-2 flex flex-wrap items-center justify-center gap-2 shadow-sm">
+          <footer class="mt-4 flex justify-center px-2">
+            <div class="w-full sm:w-auto bg-white border border-[#E2DFD7] rounded-2xl sm:rounded-full px-3 py-2.5 sm:py-2 flex flex-wrap items-center justify-center gap-2 shadow-sm">
               @if (canPublish()) {
                 <button
                   type="button"

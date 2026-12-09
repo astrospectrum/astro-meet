@@ -21,10 +21,10 @@ import { GoogleSignInDirective } from './google-signin.directive';
   template: `
     <div class="min-h-screen bg-[#F6F5F1] text-[#0A0C10] flex flex-col md:flex-row">
       <aside class="w-full md:w-64 md:fixed md:inset-y-0 md:left-0 bg-white border-b md:border-b-0 md:border-r border-[#E2DFD7] flex flex-col justify-between z-30">
-        <div class="px-5 py-3.5 md:p-6 flex items-center justify-between md:block">
+        <div class="px-4 py-3 md:p-6 flex flex-wrap items-center justify-between gap-3 md:block">
           <a
             routerLink="/"
-            class="inline-flex items-center gap-3 text-base font-semibold tracking-[-0.03em] text-[#0A0C10]"
+            class="inline-flex items-center gap-2.5 text-base font-semibold tracking-[-0.03em] text-[#0A0C10]"
           >
             <svg viewBox="0 0 28 28" class="w-7 h-7 shrink-0" aria-hidden="true">
               <rect width="28" height="28" rx="7" fill="#0A0C10" />
@@ -44,7 +44,7 @@ import { GoogleSignInDirective } from './google-signin.directive';
               routerLink="/app"
               routerLinkActive="bg-[#F6F5F1] text-[#0A0C10] font-medium border-[#D8D4CA]"
               [routerLinkActiveOptions]="{ exact: true }"
-              class="flex items-center gap-3 px-3 py-2.5 text-sm text-[#5B616E] border border-transparent hover:text-[#0A0C10] hover:bg-[#F6F5F1]/70 rounded-lg transition-colors"
+              class="flex items-center gap-2.5 px-3 py-2 text-xs sm:text-sm text-[#5B616E] border border-transparent hover:text-[#0A0C10] hover:bg-[#F6F5F1]/70 rounded-lg transition-colors"
             >
               <span class="hidden md:inline text-[10px] font-mono text-[#8C929E]">01</span>
               <span>Home</span>
@@ -52,15 +52,16 @@ import { GoogleSignInDirective } from './google-signin.directive';
             <a
               routerLink="/broadcasts"
               routerLinkActive="bg-[#F6F5F1] text-[#0A0C10] font-medium border-[#D8D4CA]"
-              class="flex items-center gap-3 px-3 py-2.5 text-sm text-[#5B616E] border border-transparent hover:text-[#0A0C10] hover:bg-[#F6F5F1]/70 rounded-lg transition-colors"
+              class="flex items-center gap-2.5 px-3 py-2 text-xs sm:text-sm text-[#5B616E] border border-transparent hover:text-[#0A0C10] hover:bg-[#F6F5F1]/70 rounded-lg transition-colors"
             >
               <span class="hidden md:inline text-[10px] font-mono text-[#8C929E]">02</span>
-              <span>Live Broadcasts</span>
+              <span>Live</span>
+              <span class="hidden md:inline">Broadcasts</span>
             </a>
           </nav>
         </div>
 
-        <div class="px-5 py-3.5 md:p-6 border-t border-[#E2DFD7]">
+        <div class="px-4 py-2.5 md:p-6 border-t border-[#E2DFD7]">
           <div class="hidden md:block mb-3 text-[10px] font-mono uppercase tracking-[0.2em] text-[#8C929E]">
             Account
           </div>
