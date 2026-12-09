@@ -16,7 +16,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { Participant, Room, RoomEvent, Track } from 'livekit-client';
+import { Participant, Room, RoomEvent, Track, VideoPresets } from 'livekit-client';
 import { firstValueFrom } from 'rxjs';
 import { env } from '../core/env';
 import { ApiService } from '../core/api.service';
@@ -486,6 +486,23 @@ export class RoomComponent {
       const lkRoom = new Room({
         adaptiveStream: true,
         dynacast: true,
+        videoCaptureDefaults: {
+          resolution: VideoPresets.h720.resolution,
+          facingMode: 'user',
+        },
+        audioCaptureDefaults: {
+          echoCancellation: true,
+          noiseSuppression: true,
+          autoGainControl: true,
+        },
+        publishDefaults: {
+          simulcast: true,
+          videoEncoding: {
+            maxBitrate: 2_000_000,
+            maxFramerate: 30,
+          },
+          degradationPreference: 'maintain-framerate',
+        },
       });
       this.lkRoom = lkRoom;
 
