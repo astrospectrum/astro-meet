@@ -59,7 +59,7 @@ npm start
    - `ICE_SERVERS_JSON` (your STUN/TURN configuration)
    - `FRONTEND_URL` (your Vercel URL, e.g. `https://your-app.vercel.app`)
    - `NODE_ENV=production`
-3. Deploy the HTTP app to a long-running Node host that supports WebSocket upgrades; Vercel serverless functions do not support this persistent signaling gateway. Serve the Angular app from the same origin or set `FRONTEND_URL` precisely.
+3. On Vercel, the included `signal` service exports a dedicated Node HTTP server for Socket.IO upgrades. Enable Fluid Compute in Project Settings → Functions for older projects, then redeploy. Serve the Angular app from the same origin or set `FRONTEND_URL` precisely.
 
 ## Architecture and limits
 

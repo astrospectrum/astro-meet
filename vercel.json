@@ -6,6 +6,11 @@
       "entrypoint": "dist/main.js",
       "buildCommand": "npm run build"
     },
+    "signal": {
+      "root": "backend",
+      "entrypoint": "dist/signal.js",
+      "buildCommand": "npm run build"
+    },
     "frontend": {
       "root": "frontend",
       "framework": "angular"
@@ -15,7 +20,7 @@
     {
       "source": "/signal/(.*)",
       "destination": {
-        "service": "backend"
+        "service": "signal"
       }
     },
     {

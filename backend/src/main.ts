@@ -67,7 +67,9 @@ export async function createApp(): Promise<{
     origin: frontendOrigin,
     credentials: true,
   });
-  app.get(SignalingGateway).attach(app.getHttpServer(), frontendOrigin);
+  if (!process.env.VERCEL) {
+    app.get(SignalingGateway).attach(app.getHttpServer(), frontendOrigin);
+  }
 
   app.use((req: Request, res: Response, next: NextFunction) => {
     const path = req.path.replace(/\/+$/, '');
