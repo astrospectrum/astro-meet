@@ -1,0 +1,11 @@
+{
+  "name": "astro-meet-signal",
+  "private": true,
+  "version": "1.0.0",
+  "engines": {
+    "node": ">=20.11 <23"
+  },
+  "dependencies": {
+    "socket.io": "^4.8.1"
+  }
+}

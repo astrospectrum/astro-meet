@@ -8,9 +8,8 @@
       "buildCommand": "npm run build"
     },
     "signal": {
-      "root": "backend",
-      "entrypoint": "dist/signal.js",
-      "buildCommand": "npm run build"
+      "root": "signal",
+      "entrypoint": "server.js"
     },
     "frontend": {
       "root": "frontend",
