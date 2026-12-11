@@ -12,9 +12,6 @@ export declare class RoomsController {
     listBroadcasts(limit?: string, offset?: string): Promise<{
         broadcasts: BroadcastListItem[];
     }>;
-    webhook(req: AuthenticatedRequest, authHeader?: string): Promise<{
-        ok: boolean;
-    }>;
     joinRoom(code: string, req: AuthenticatedRequest): Promise<JoinRoomResult>;
     endRoom(code: string, req: AuthenticatedRequest): Promise<{
         ok: boolean;

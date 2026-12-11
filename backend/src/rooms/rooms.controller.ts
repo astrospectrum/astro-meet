@@ -2,7 +2,6 @@ import {
   Body,
   Controller,
   Get,
-  Headers,
   HttpCode,
   Param,
   Post,
@@ -10,7 +9,7 @@ import {
   Req,
   UseGuards,
 } from '@nestjs/common';
-import { SkipThrottle, Throttle } from '@nestjs/throttler';
+import { Throttle } from '@nestjs/throttler';
 import {
   AuthGuard,
   type AuthenticatedRequest,
@@ -50,16 +49,6 @@ export class RoomsController {
     @Query('offset') offset?: string,
   ): Promise<{ broadcasts: BroadcastListItem[] }> {
     return this.roomsService.listBroadcasts(limit, offset);
-  }
-
-  @Post('webhook')
-  @SkipThrottle()
-  @HttpCode(200)
-  webhook(
-    @Req() req: AuthenticatedRequest,
-    @Headers('authorization') authHeader?: string,
-  ): Promise<{ ok: boolean }> {
-    return this.roomsService.handleWebhook(req.rawBody, authHeader);
   }
 
   @Post(':code/join')

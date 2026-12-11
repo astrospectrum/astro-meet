@@ -12,6 +12,7 @@ const auth_module_1 = require("../auth/auth.module");
 const rooms_controller_1 = require("./rooms.controller");
 const rooms_repo_1 = require("./rooms.repo");
 const rooms_service_1 = require("./rooms.service");
+const signaling_gateway_1 = require("./signaling.gateway");
 let RoomsModule = class RoomsModule {
 };
 exports.RoomsModule = RoomsModule;
@@ -19,7 +20,8 @@ exports.RoomsModule = RoomsModule = __decorate([
     (0, common_1.Module)({
         imports: [auth_module_1.AuthModule],
         controllers: [rooms_controller_1.RoomsController],
-        providers: [rooms_repo_1.RoomsRepo, rooms_service_1.RoomsService],
+        providers: [rooms_repo_1.RoomsRepo, rooms_service_1.RoomsService, signaling_gateway_1.SignalingGateway],
+        exports: [signaling_gateway_1.SignalingGateway],
     })
 ], RoomsModule);
 //# sourceMappingURL=rooms.module.js.map

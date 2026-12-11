@@ -2,6 +2,9 @@
   "name": "astro-meet",
   "version": "1.0.0",
   "private": true,
+  "engines": {
+    "node": ">=20.11 <23"
+  },
   "scripts": {
     "start": "npm run dev",
     "dev": "sh -c 'trap \"kill 0\" INT TERM EXIT; npm run start:dev --prefix backend & npm start --prefix frontend & wait'",
@@ -17,7 +20,6 @@
     "google-auth-library": "^9.15.0",
     "helmet": "^8.0.0",
     "kysely": "^0.27.4",
-    "livekit-server-sdk": "^2.9.0",
     "pg": "^8.13.1",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.1"

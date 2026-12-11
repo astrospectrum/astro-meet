@@ -19,8 +19,8 @@ export interface RoomInfo {
 
 export interface JoinResponse {
   room: RoomInfo;
-  token: string;
-  livekitUrl: string;
+  signalingToken: string;
+  iceServers: RTCIceServer[];
 }
 
 export interface BroadcastItem {

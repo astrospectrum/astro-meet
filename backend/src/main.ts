@@ -12,13 +12,12 @@ import cookieParser from 'cookie-parser';
 import { NextFunction, Request, Response } from 'express';
 import helmet from 'helmet';
 import { AppModule } from './app.module';
+import { SignalingGateway } from './rooms/signaling.gateway';
 
 const REQUIRED_ENV_VARS = [
   'DATABASE_URL',
   'GOOGLE_CLIENT_ID',
-  'LIVEKIT_URL',
-  'LIVEKIT_API_KEY',
-  'LIVEKIT_API_SECRET',
+  'SIGNALING_SECRET',
   'FRONTEND_URL',
 ] as const;
 
@@ -68,6 +67,7 @@ export async function createApp(): Promise<{
     origin: frontendOrigin,
     credentials: true,
   });
+  app.get(SignalingGateway).attach(app.getHttpServer(), frontendOrigin);
 
   app.use((req: Request, res: Response, next: NextFunction) => {
     const path = req.path.replace(/\/+$/, '');
@@ -77,11 +77,7 @@ export async function createApp(): Promise<{
       req.method === 'PATCH' ||
       req.method === 'DELETE';
 
-    if (
-      isStateChanging &&
-      path !== '/api/rooms/webhook' &&
-      path !== '/rooms/webhook'
-    ) {
+    if (isStateChanging) {
       const originHeader = req.headers.origin;
       const normalizedOrigin =
         typeof originHeader === 'string'

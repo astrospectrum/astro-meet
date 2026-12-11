@@ -30,7 +30,7 @@
       "fillStyle": "none",
       "strokeWidth": 2,
       "strokeStyle": "solid",
-      "text": "Angular 19  |  NestJS 11  |  Kysely + Neon Postgres  |  LiveKit Cloud SFU  |  Google OAuth  |  Vercel",
+      "text": "Angular 19  |  NestJS 11  |  Kysely + Neon Postgres  |  Direct WebRTC + Socket.IO  |  Google OAuth  |  Node host",
       "fontSize": 14,
       "seed": 100194
     },

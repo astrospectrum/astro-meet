@@ -45,35 +45,22 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.RoomsService = void 0;
 const crypto = __importStar(require("node:crypto"));
 const common_1 = require("@nestjs/common");
-const livekit_server_sdk_1 = require("livekit-server-sdk");
 const rooms_repo_1 = require("./rooms.repo");
 const ROOM_CODE_REGEX = /^[a-z0-9]{4}-[a-z0-9]{4}$/;
 const ROOM_CODE_ALPHABET = 'abcdefghijklmnopqrstuvwxyz0123456789';
 let RoomsService = class RoomsService {
     roomsRepo;
-    livekitUrl;
-    livekitApiKey;
-    livekitApiSecret;
-    webhookReceiver;
-    roomServiceClient;
+    signalingSecret;
     constructor(roomsRepo) {
         this.roomsRepo = roomsRepo;
-        const url = process.env.LIVEKIT_URL;
-        const key = process.env.LIVEKIT_API_KEY;
-        const secret = process.env.LIVEKIT_API_SECRET;
-        if (!url || !key || !secret) {
-            throw new Error('LIVEKIT_URL, LIVEKIT_API_KEY, and LIVEKIT_API_SECRET environment variables are required');
+        this.signalingSecret = process.env.SIGNALING_SECRET ?? '';
+        if (this.signalingSecret.length < 32) {
+            throw new Error('SIGNALING_SECRET must be at least 32 characters');
         }
-        this.livekitUrl = url;
-        this.livekitApiKey = key;
-        this.livekitApiSecret = secret;
-        this.webhookReceiver = new livekit_server_sdk_1.WebhookReceiver(key, secret);
-        const httpUrl = url.replace(/^ws(s?):\/\//i, 'http$1://');
-        this.roomServiceClient = new livekit_server_sdk_1.RoomServiceClient(httpUrl, key, secret);
     }
     async createCall(user) {
         const room = await this.createWithRetry(null, 'call', user.id);
-        const token = await this.issueToken(room.code, user.id, user.name, true);
+        const signalingToken = this.issueSignalingToken(room.code, user.id, user.name, true);
         return {
             room: {
                 code: room.code,
@@ -84,14 +71,14 @@ let RoomsService = class RoomsService {
                 isLive: room.is_live,
                 createdAt: room.created_at,
             },
-            token,
-            livekitUrl: this.livekitUrl,
+            signalingToken,
+            iceServers: this.iceServers(),
         };
     }
     async createBroadcast(user, rawTitle) {
         const title = this.sanitizeTitle(rawTitle);
         const room = await this.createWithRetry(title, 'broadcast', user.id);
-        const token = await this.issueToken(room.code, user.id, user.name, true);
+        const signalingToken = this.issueSignalingToken(room.code, user.id, user.name, true);
         return {
             room: {
                 code: room.code,
@@ -102,8 +89,8 @@ let RoomsService = class RoomsService {
                 isLive: room.is_live,
                 createdAt: room.created_at,
             },
-            token,
-            livekitUrl: this.livekitUrl,
+            signalingToken,
+            iceServers: this.iceServers(),
         };
     }
     async listBroadcasts(limitParam, offsetParam) {
@@ -132,7 +119,7 @@ let RoomsService = class RoomsService {
             ? user.id
             : `guest-${crypto.randomBytes(8).toString('hex')}`;
         const displayName = user ? user.name : 'Guest';
-        const token = await this.issueToken(room.code, identity, displayName, canPublish);
+        const signalingToken = this.issueSignalingToken(room.code, identity, displayName, canPublish);
         return {
             room: {
                 code: room.code,
@@ -143,8 +130,8 @@ let RoomsService = class RoomsService {
                 isLive: room.is_live,
                 createdAt: room.created_at,
             },
-            token,
-            livekitUrl: this.livekitUrl,
+            signalingToken,
+            iceServers: this.iceServers(),
         };
     }
     async endRoom(codeParam, user) {
@@ -157,30 +144,6 @@ let RoomsService = class RoomsService {
             throw new common_1.ForbiddenException('Only the host can end this room');
         }
         await this.roomsRepo.endRoomByCode(code);
-        try {
-            await this.roomServiceClient.deleteRoom(code);
-        }
-        catch {
-        }
-        return { ok: true };
-    }
-    async handleWebhook(rawBody, authHeader) {
-        if (!rawBody || !authHeader) {
-            throw new common_1.BadRequestException('Missing webhook payload or signature');
-        }
-        let event;
-        try {
-            event = await this.webhookReceiver.receive(rawBody.toString('utf8'), authHeader);
-        }
-        catch {
-            throw new common_1.UnauthorizedException('Invalid webhook signature');
-        }
-        if (event.event === 'room_finished' && event.room?.name) {
-            const normalized = event.room.name.trim().toLowerCase();
-            if (ROOM_CODE_REGEX.test(normalized)) {
-                await this.roomsRepo.endRoomByCode(normalized);
-            }
-        }
         return { ok: true };
     }
     async createWithRetry(title, type, hostId) {
@@ -237,19 +200,45 @@ let RoomsService = class RoomsService {
         const trimmed = title.trim().slice(0, 80);
         return trimmed.length > 0 ? trimmed : null;
     }
-    async issueToken(roomCode, identity, name, canPublish) {
-        const token = new livekit_server_sdk_1.AccessToken(this.livekitApiKey, this.livekitApiSecret, {
-            identity,
-            name,
-            ttl: '2h',
-        });
-        token.addGrant({
-            roomJoin: true,
-            room: roomCode,
-            canPublish,
-            canSubscribe: true,
-        });
-        return token.toJwt();
+    validateSignalingToken(token) {
+        if (typeof token !== 'string')
+            return null;
+        const [encoded, signature] = token.split('.');
+        if (!encoded || !signature)
+            return null;
+        const expected = crypto.createHmac('sha256', this.signalingSecret).update(encoded).digest('base64url');
+        if (signature.length !== expected.length || !crypto.timingSafeEqual(Buffer.from(signature), Buffer.from(expected)))
+            return null;
+        try {
+            const claims = JSON.parse(Buffer.from(encoded, 'base64url').toString('utf8'));
+            if (!ROOM_CODE_REGEX.test(claims.room) || !claims.identity || !claims.name || !Number.isFinite(claims.exp) || claims.exp < Date.now())
+                return null;
+            return claims;
+        }
+        catch {
+            return null;
+        }
+    }
+    issueSignalingToken(roomCode, identity, name, canPublish) {
+        const payload = { room: roomCode, identity, name, canPublish, exp: Date.now() + 2 * 60 * 60 * 1000 };
+        const encoded = Buffer.from(JSON.stringify(payload)).toString('base64url');
+        const signature = crypto.createHmac('sha256', this.signalingSecret).update(encoded).digest('base64url');
+        return `${encoded}.${signature}`;
+    }
+    iceServers() {
+        const configured = process.env.ICE_SERVERS_JSON;
+        if (!configured)
+            return [{ urls: 'stun:stun.l.google.com:19302' }];
+        try {
+            const parsed = JSON.parse(configured);
+            if (!Array.isArray(parsed) || parsed.some((item) => !item || typeof item !== 'object' || !('urls' in item))) {
+                throw new Error('invalid');
+            }
+            return parsed;
+        }
+        catch {
+            throw new Error('ICE_SERVERS_JSON must be a JSON array of STUN/TURN server definitions');
+        }
     }
 };
 exports.RoomsService = RoomsService;

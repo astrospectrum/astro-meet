@@ -28,7 +28,7 @@ const ROOM_CODE_REGEX = /^[a-z0-9]{4}-[a-z0-9]{4}$/;
             </h1>
           </div>
           <div class="text-[11px] font-mono uppercase tracking-[0.18em] text-[#8C929E]">
-            WebRTC · LiveKit
+            WebRTC · Self-hosted signaling
           </div>
         </div>
 

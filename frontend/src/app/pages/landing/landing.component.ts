@@ -111,7 +111,7 @@ const CHAPTER_LABELS = [
               <span>Browser-Native WebRTC Studio</span>
             </div>
             <div class="text-[11px] font-mono uppercase tracking-[0.2em] text-slate-500">
-              Angular 19 · NestJS 11 · LiveKit SFU · Neon
+              Angular 19 · NestJS 11 · Direct WebRTC · Neon
             </div>
           </div>
 
@@ -190,7 +190,7 @@ const CHAPTER_LABELS = [
                 One host stage. Open guest viewing.
               </h2>
               <p class="mt-4 text-base text-[#5B616E] leading-relaxed max-w-lg">
-                Anyone can watch live streams without an account while the backend enforces <code class="font-mono text-sm text-[#0A0C10]">canPublish: false</code> on viewer tokens and routes media through LiveKit Cloud at 1080p30 with 540p/720p simulcast.
+                Anyone can watch broadcasts without an account while the backend issues short-lived, room-scoped signaling tokens. Media travels directly over WebRTC; configure your own TURN service for dependable remote connections.
               </p>
             </article>
 
@@ -259,7 +259,7 @@ const CHAPTER_LABELS = [
 
             <div class="py-7 grid grid-cols-1 md:grid-cols-12 gap-4 items-baseline">
               <div class="md:col-span-2 text-xs font-mono text-emerald-400">03 / MEDIA</div>
-              <div class="md:col-span-4 text-lg sm:text-xl font-medium">LiveKit Adaptive SFU</div>
+              <div class="md:col-span-4 text-lg sm:text-xl font-medium">Direct WebRTC Transport</div>
               <div class="md:col-span-6 text-sm text-slate-400 leading-relaxed">
                 1080p30 capture at 3.5 Mbps with 540p/720p simulcast layers, dynacast, and signed <code class="font-mono text-slate-200">room_finished</code> webhooks to mark ended rooms offline.
               </div>
@@ -314,7 +314,7 @@ const CHAPTER_LABELS = [
               <span>astro-meet</span>
             </a>
             <p class="mt-3 text-sm text-[#5B616E] leading-relaxed max-w-sm">
-              Minimal, high-scale WebRTC video calls and live public broadcasts built with Angular 19, NestJS 11, Kysely, Neon, and LiveKit.
+              Self-hosted WebRTC video calls built with Angular 19, NestJS 11, Kysely, Neon, and your own signaling service.
             </p>
           </div>
 
@@ -357,7 +357,7 @@ const CHAPTER_LABELS = [
         <div class="border-t border-[#DFDCD3]">
           <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-wrap items-center justify-between gap-4 text-[11px] font-mono uppercase tracking-[0.18em] text-[#5B616E]">
             <span>astro-meet · Studio WebRTC</span>
-            <span>Angular 19 · NestJS 11 · Kysely · Neon · LiveKit</span>
+            <span>Angular 19 · NestJS 11 · Kysely · Neon · WebRTC</span>
           </div>
         </div>
       </footer>

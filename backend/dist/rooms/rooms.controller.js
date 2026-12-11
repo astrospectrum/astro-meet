@@ -31,9 +31,6 @@ let RoomsController = class RoomsController {
     listBroadcasts(limit, offset) {
         return this.roomsService.listBroadcasts(limit, offset);
     }
-    webhook(req, authHeader) {
-        return this.roomsService.handleWebhook(req.rawBody, authHeader);
-    }
     joinRoom(code, req) {
         return this.roomsService.joinRoom(code, req.user);
     }
@@ -69,16 +66,6 @@ __decorate([
     __metadata("design:paramtypes", [String, String]),
     __metadata("design:returntype", Promise)
 ], RoomsController.prototype, "listBroadcasts", null);
-__decorate([
-    (0, common_1.Post)('webhook'),
-    (0, throttler_1.SkipThrottle)(),
-    (0, common_1.HttpCode)(200),
-    __param(0, (0, common_1.Req)()),
-    __param(1, (0, common_1.Headers)('authorization')),
-    __metadata("design:type", Function),
-    __metadata("design:paramtypes", [Object, String]),
-    __metadata("design:returntype", Promise)
-], RoomsController.prototype, "webhook", null);
 __decorate([
     (0, common_1.Post)(':code/join'),
     (0, common_1.HttpCode)(200),

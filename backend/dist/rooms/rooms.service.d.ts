@@ -11,16 +11,23 @@ export interface PublicRoom {
 }
 export interface JoinRoomResult {
     room: PublicRoom;
-    token: string;
-    livekitUrl: string;
+    signalingToken: string;
+    iceServers: Array<{
+        urls: string | string[];
+        username?: string;
+        credential?: string;
+    }>;
+}
+export interface SignalingClaims {
+    room: string;
+    identity: string;
+    name: string;
+    canPublish: boolean;
+    exp: number;
 }
 export declare class RoomsService {
     private readonly roomsRepo;
-    private readonly livekitUrl;
-    private readonly livekitApiKey;
-    private readonly livekitApiSecret;
-    private readonly webhookReceiver;
-    private readonly roomServiceClient;
+    private readonly signalingSecret;
     constructor(roomsRepo: RoomsRepo);
     createCall(user: PublicUser): Promise<JoinRoomResult>;
     createBroadcast(user: PublicUser, rawTitle: unknown): Promise<JoinRoomResult>;
@@ -31,12 +38,11 @@ export declare class RoomsService {
     endRoom(codeParam: string, user: PublicUser): Promise<{
         ok: boolean;
     }>;
-    handleWebhook(rawBody: Buffer | undefined, authHeader: string | undefined): Promise<{
-        ok: boolean;
-    }>;
     private createWithRetry;
     private generateRoomCode;
     private validateCode;
     private sanitizeTitle;
-    private issueToken;
+    validateSignalingToken(token: unknown): SignalingClaims | null;
+    private issueSignalingToken;
+    private iceServers;
 }
