@@ -24,24 +24,56 @@ export class StreamDirective {
 @Component({
   selector: 'app-room', imports: [RouterLink, GoogleSignInDirective, StreamDirective], changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-  <main class="flex-1 min-h-[calc(100vh-3.5rem)] p-4 md:p-6 flex flex-col">
-    @if (loading()) { <div class="flex-1 grid place-items-center text-sm font-mono text-[#5B616E]">Connecting securely…</div> }
-    @else if (requiresAuth()) { <div class="flex-1 grid place-items-center"><section class="w-full max-w-sm bg-white border border-[#E2DFD7] rounded-2xl p-7"><p class="text-xs font-mono uppercase tracking-wider text-[#5B616E]">Private room</p><h1 class="mt-2 text-xl font-semibold">Sign in to join this call</h1><div class="mt-6" appGoogleSignIn [width]="240"></div></section></div> }
-    @else if (error()) { <div class="flex-1 grid place-items-center"><section class="max-w-md bg-white border border-red-300 rounded-2xl p-7"><h1 class="text-xl font-semibold">Unable to join room</h1><p class="mt-2 text-sm text-red-700">{{ error() }}</p><a routerLink="/app" class="inline-block mt-5 text-sm underline">Back to home</a></section></div> }
-    @else if (roomInfo()) {
-      <header class="bg-white border border-[#E2DFD7] rounded-2xl px-5 py-3.5 flex items-center justify-between gap-3"><div><span class="text-[10px] font-mono uppercase tracking-[.18em] text-emerald-700">Direct WebRTC</span><h1 class="text-sm font-semibold">{{ roomTitle() }}</h1></div><span class="text-xs font-mono text-[#5B616E]">{{ tiles().length }} connected</span></header>
-      @if (mediaError()) { <p class="mt-3 p-3 rounded-xl bg-amber-50 text-amber-800 text-sm">{{ mediaError() }}</p> }
-      <section class="flex-1 mt-4 grid gap-4" [class]="tiles().length <= 1 ? 'grid-cols-1 max-w-4xl mx-auto w-full' : 'grid-cols-1 md:grid-cols-2'">
-        @for (tile of tiles(); track tile.id) { <article class="relative bg-[#0B0D11] rounded-2xl overflow-hidden aspect-video grid place-items-center"><video [appStream]="tile.stream" autoplay playsinline [muted]="tile.local" class="w-full h-full object-cover" [class.-scale-x-100]="tile.local"></video>@if (!tile.stream) {<div class="w-16 h-16 rounded-full bg-slate-800 grid place-items-center text-white text-xl">{{ tile.name.slice(0,1).toUpperCase() }}</div>}<span class="absolute bottom-3 left-3 bg-white rounded-full px-3 py-1 text-xs">{{ tile.local ? tile.name + ' (You)' : tile.name }}{{ tile.muted ? ' · muted' : '' }}</span></article> }
-      </section>
-      <footer class="mt-4 flex justify-center"><div class="bg-white border border-[#E2DFD7] rounded-full p-2 flex gap-2"><button (click)="toggleMic()" class="px-4 py-2 rounded-full text-xs font-mono bg-[#F6F5F1]">{{ micEnabled() ? 'Mute' : 'Unmute' }}</button><button (click)="toggleCam()" class="px-4 py-2 rounded-full text-xs font-mono bg-[#F6F5F1]">{{ camEnabled() ? 'Camera off' : 'Camera on' }}</button><button (click)="copyCode()" class="px-4 py-2 rounded-full text-xs font-mono bg-[#F6F5F1]">{{ copied() ? 'Copied' : 'Copy code' }}</button><button (click)="leaveRoom()" class="px-5 py-2 rounded-full text-xs font-mono bg-[#0A0C10] text-white">Leave</button></div></footer>
-    }
-  </main>`
+    <main class="studio">
+      @if(loading()){<small class="center" role="status">Connecting…</small>}
+      @else if(requiresAuth()){
+        <div class="dialog center"><small>Private room</small><h2>Sign in to join</h2>
+          <div appGoogleSignIn [width]="240"></div>
+          <a class="textlink" routerLink="/app">Back to dashboard</a>
+        </div>
+      }
+      @else if(error()){
+        <div class="dialog center"><small>Connection error</small><h2>Unable to join</h2>
+          <p>{{error()}}</p><a class="pill blue" routerLink="/app">Back to dashboard ↗</a>
+        </div>
+      }
+      @else if(roomInfo()){
+        <header class="between">
+          <small><i class="dot"></i>{{roomInfo()?.type === 'broadcast' ? 'Broadcast' : 'Private call'}}</small>
+          <h1>{{roomTitle()}}</h1>
+          <button class="code" (click)="copyCode()">{{copied() ? 'Copied!' : roomInfo()?.code + ' ⧉'}}</button>
+        </header>
+        @if(mediaError()){<p class="warn" role="alert">{{mediaError()}}</p>}
+        <section class="feeds" [class.multi]="tiles().length > 1">
+          @for(tile of tiles(); track tile.id){
+            <article>
+              <video [appStream]="tile.stream" autoplay playsinline [muted]="tile.local" [class.mirror]="tile.local"></video>
+              @if(tile.local && !camEnabled()){<div class="avatar">{{auth.user()?.name?.slice(0,1) || 'Y'}}</div>}
+              <span>{{tile.name}}{{tile.muted ? ' · Muted' : ''}}</span>
+            </article>
+          } @empty {<div class="center"><small>Waiting for video…</small></div>}
+        </section>
+        <footer>
+          @if(canPublish()){
+            <button class="pill" [class.off]="!micEnabled()" (click)="toggleMic()">
+              <svg viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5"/></svg>
+              {{micEnabled() ? 'Mute' : 'Unmute'}}
+            </button>
+            <button class="pill" [class.off]="!camEnabled()" (click)="toggleCam()">
+              <svg viewBox="0 0 24 24"><rect x="2" y="5" width="14" height="14" rx="3"/><path d="M16 10l6-4v12l-6-4"/></svg>
+              {{camEnabled() ? 'Camera off' : 'Camera on'}}
+            </button>
+          }
+          <button class="pill leave" (click)="leaveRoom()">Leave ↗</button>
+        </footer>
+      }
+    </main>
+  `,
 })
 export class RoomComponent {
   private readonly route = inject(ActivatedRoute); private readonly router = inject(Router); private readonly api = inject(ApiService); private readonly platformId = inject(PLATFORM_ID); private readonly destroyRef = inject(DestroyRef);
   readonly auth = inject(AuthService); readonly loading = signal(true); readonly error = signal<string | null>(null); readonly mediaError = signal<string | null>(null); readonly requiresAuth = signal(false); readonly roomInfo = signal<RoomInfo | null>(null); readonly tiles = signal<Tile[]>([]); readonly micEnabled = signal(false); readonly camEnabled = signal(false); readonly copied = signal(false);
-  private socket: Socket | null = null; private localStream: MediaStream | null = null; private peers = new Map<string, RTCPeerConnection>(); private remote = new Map<string, { name: string; stream: MediaStream }>(); private code = ''; private iceServers: RTCIceServer[] = [{ urls: 'stun:stun.l.google.com:19302' }];
+  private socket: Socket | null = null; private localStream: MediaStream | null = null; private peers = new Map<string, RTCPeerConnection>(); private remote = new Map<string, { name: string; stream: MediaStream }>(); private pendingCandidates = new Map<string, RTCIceCandidateInit[]>(); private code = ''; private iceServers: RTCIceServer[] = [{ urls: 'stun:stun.l.google.com:19302' }];
   readonly canPublish = computed(() => { const r = this.roomInfo(); return r?.type === 'call' || r?.hostId === this.auth.user()?.id; });
   readonly roomTitle = computed(() => { const room = this.roomInfo(); return room?.title || room?.code || ''; });
   constructor() { this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(params => { this.code = (params.get('code') ?? '').toLowerCase(); if (this.code) void this.join(); }); this.destroyRef.onDestroy(() => this.cleanup()); }
@@ -67,10 +99,10 @@ export class RoomComponent {
   }
   private async openMedia(): Promise<void> { try { this.localStream = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30, max: 30 }, facingMode: 'user' }, audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }); this.micEnabled.set(true); this.camEnabled.set(true); } catch { this.mediaError.set('Camera or microphone permission was denied. You can still watch the room.'); } }
   private async call(peer: PeerInfo, iceServers: RTCIceServer[]): Promise<void> { if (this.peers.has(peer.socketId)) return; const pc = this.createPeer(peer.socketId, peer.name, iceServers); const offer = await pc.createOffer(); await pc.setLocalDescription(offer); this.emit(peer.socketId, pc.localDescription!); }
-  private createPeer(id: string, name: string, iceServers: RTCIceServer[] = [{ urls: 'stun:stun.l.google.com:19302' }]): RTCPeerConnection { const pc = new RTCPeerConnection({ iceServers, bundlePolicy: 'max-bundle', rtcpMuxPolicy: 'require' }); this.peers.set(id, pc); this.localStream?.getTracks().forEach(track => pc.addTrack(track, this.localStream!)); pc.onicecandidate = e => { if (e.candidate) this.emit(id, e.candidate.toJSON()); }; pc.ontrack = e => { const stream = e.streams[0] ?? new MediaStream([e.track]); this.remote.set(id, { name, stream }); this.sync(); }; pc.onconnectionstatechange = () => { if (['failed', 'closed', 'disconnected'].includes(pc.connectionState)) this.dropPeer(id); }; return pc; }
-  private async receive(from: string, data: RTCSessionDescriptionInit | RTCIceCandidateInit): Promise<void> { let pc = this.peers.get(from); if ('candidate' in data) { if (pc) await pc.addIceCandidate(data); return; } if (!pc) pc = this.createPeer(from, 'Participant', this.iceServers); const description = data as RTCSessionDescriptionInit; await pc.setRemoteDescription(description); if (description.type === 'offer') { const answer = await pc.createAnswer(); await pc.setLocalDescription(answer); this.emit(from, pc.localDescription!); } }
+  private createPeer(id: string, name: string, iceServers: RTCIceServer[] = [{ urls: 'stun:stun.l.google.com:19302' }]): RTCPeerConnection { const pc = new RTCPeerConnection({ iceServers, bundlePolicy: 'max-bundle', rtcpMuxPolicy: 'require' }); this.peers.set(id, pc); this.localStream?.getTracks().forEach(track => pc.addTrack(track, this.localStream!)); pc.onicecandidate = e => { if (e.candidate) this.emit(id, e.candidate.toJSON()); }; pc.ontrack = e => { const stream = e.streams[0] ?? new MediaStream([e.track]); this.remote.set(id, { name, stream }); this.sync(); }; pc.onconnectionstatechange = () => { if (pc.connectionState === 'failed') this.mediaError.set('Media connection failed. Configure a TURN server in ICE_SERVERS_JSON, then rejoin.'); if (['failed', 'closed', 'disconnected'].includes(pc.connectionState)) this.dropPeer(id); }; return pc; }
+  private async receive(from: string, data: RTCSessionDescriptionInit | RTCIceCandidateInit): Promise<void> { let pc = this.peers.get(from); if ('candidate' in data) { const candidate = data as RTCIceCandidateInit; if (!pc || !pc.remoteDescription) { const queued = this.pendingCandidates.get(from) ?? []; queued.push(candidate); this.pendingCandidates.set(from, queued); return; } try { await pc.addIceCandidate(candidate); } catch { this.mediaError.set('Could not exchange media network details. Please rejoin the room.'); } return; } if (!pc) pc = this.createPeer(from, 'Participant', this.iceServers); const description = data as RTCSessionDescriptionInit; await pc.setRemoteDescription(description); for (const candidate of this.pendingCandidates.get(from) ?? []) { try { await pc.addIceCandidate(candidate); } catch {} } this.pendingCandidates.delete(from); if (description.type === 'offer') { const answer = await pc.createAnswer(); await pc.setLocalDescription(answer); this.emit(from, pc.localDescription!); } }
   private emit(to: string, data: unknown): void { this.socket?.emit('signal', { to, data }); }
-  private dropPeer(id: string): void { this.peers.get(id)?.close(); this.peers.delete(id); this.remote.delete(id); this.sync(); }
+  private dropPeer(id: string): void { this.peers.get(id)?.close(); this.peers.delete(id); this.remote.delete(id); this.pendingCandidates.delete(id); this.sync(); }
   private sync(): void { const local: Tile[] = this.localStream ? [{ id: 'local', name: 'You', local: true, stream: this.localStream, muted: !this.micEnabled() }] : []; const remote = Array.from(this.remote, ([id, x]) => ({ id, name: x.name, local: false, stream: x.stream, muted: false })); this.tiles.set([...local, ...remote]); }
-  private cleanup(): void { this.socket?.disconnect(); this.socket = null; this.peers.forEach(p => p.close()); this.peers.clear(); this.remote.clear(); this.localStream?.getTracks().forEach(t => t.stop()); this.localStream = null; }
+  private cleanup(): void { this.socket?.disconnect(); this.socket = null; this.peers.forEach(p => p.close()); this.peers.clear(); this.remote.clear(); this.pendingCandidates.clear(); this.localStream?.getTracks().forEach(t => t.stop()); this.localStream = null; }
 }

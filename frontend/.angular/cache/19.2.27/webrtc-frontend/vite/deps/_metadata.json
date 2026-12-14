@@ -1,82 +1,70 @@
 {
-  "hash": "def6c79d",
-  "configHash": "d12e8852",
+  "hash": "03a7be77",
+  "configHash": "a5b4f59a",
   "lockfileHash": "aecdf871",
-  "browserHash": "dee21f3c",
+  "browserHash": "cdadb73c",
   "optimized": {
     "@angular/common": {
       "src": "../../../../../../node_modules/@angular/common/fesm2022/common.mjs",
       "file": "@angular_common.js",
-      "fileHash": "17375bc4",
+      "fileHash": "f191abf6",
       "needsInterop": false
     },
     "@angular/common/http": {
       "src": "../../../../../../node_modules/@angular/common/fesm2022/http.mjs",
       "file": "@angular_common_http.js",
-      "fileHash": "224730bc",
+      "fileHash": "f7c9aad9",
       "needsInterop": false
     },
     "@angular/core": {
       "src": "../../../../../../node_modules/@angular/core/fesm2022/core.mjs",
       "file": "@angular_core.js",
-      "fileHash": "4c04bb30",
+      "fileHash": "56ba570c",
       "needsInterop": false
     },
     "@angular/core/rxjs-interop": {
       "src": "../../../../../../node_modules/@angular/core/fesm2022/rxjs-interop.mjs",
       "file": "@angular_core_rxjs-interop.js",
-      "fileHash": "cf2099ff",
+      "fileHash": "5723e861",
       "needsInterop": false
     },
     "@angular/platform-browser": {
       "src": "../../../../../../node_modules/@angular/platform-browser/fesm2022/platform-browser.mjs",
       "file": "@angular_platform-browser.js",
-      "fileHash": "9e6d9cd2",
+      "fileHash": "12270ec7",
       "needsInterop": false
     },
     "@angular/router": {
       "src": "../../../../../../node_modules/@angular/router/fesm2022/router.mjs",
       "file": "@angular_router.js",
-      "fileHash": "b5cf10df",
-      "needsInterop": false
-    },
-    "gsap": {
-      "src": "../../../../../../node_modules/gsap/index.js",
-      "file": "gsap.js",
-      "fileHash": "d26c4c13",
-      "needsInterop": false
-    },
-    "gsap/ScrollTrigger": {
-      "src": "../../../../../../node_modules/gsap/ScrollTrigger.js",
-      "file": "gsap_ScrollTrigger.js",
-      "fileHash": "67857aba",
+      "fileHash": "a8dbf26d",
       "needsInterop": false
     },
     "rxjs": {
       "src": "../../../../../../node_modules/rxjs/dist/esm5/index.js",
       "file": "rxjs.js",
-      "fileHash": "9b9e51b0",
+      "fileHash": "a5bff41f",
       "needsInterop": false
     },
     "socket.io-client": {
       "src": "../../../../../../node_modules/socket.io-client/build/esm/index.js",
       "file": "socket__io-client.js",
-      "fileHash": "d197858b",
+      "fileHash": "35a82dc6",
       "needsInterop": false
     }
   },
   "chunks": {
-    "chunk-L3WOI2UE": {
-      "file": "chunk-L3WOI2UE.js"
+    "chunk-R6KW7WM5": {
+      "file": "chunk-R6KW7WM5.js"
     },
-    "chunk-YZU2U7NT": {
-      "file": "chunk-YZU2U7NT.js"
+    "chunk-AEMIDKHB": {
+      "file": "chunk-AEMIDKHB.js"
     },
-    "chunk-3JQVQNKV": {
-      "file": "chunk-3JQVQNKV.js"
+    "chunk-K5RTH4KV": {
+      "file": "chunk-K5RTH4KV.js"
     },
-    "chunk-NRVRV2OB": {
-      "file": "chunk-NRVRV2OB.js"
+    "chunk-PRT6EDR6": {
+      "file": "chunk-PRT6EDR6.js"
     },
     "chunk-Y7L76XPB": {
       "file": "chunk-Y7L76XPB.js"
