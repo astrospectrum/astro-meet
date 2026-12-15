@@ -88,12 +88,29 @@ input::placeholder{color:inherit;opacity:.72}
 .feeds article{position:relative;overflow:hidden;border-radius:24px;background:#20212a;min-height:30vh;display:grid;place-items:center}
 video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 .mirror{transform:scaleX(-1)}
+.share-preview{position:absolute;inset:0;container-type:size;display:grid;place-items:center;pointer-events:none;z-index:1}
+.share-frame{position:relative;width:min(100cqw,calc(100cqh * var(--ratio)));aspect-ratio:var(--ratio)}
+.facecam{position:absolute;pointer-events:auto}
+.facecam button{position:absolute;touch-action:none;user-select:none}
+.move-cam{inset:0;cursor:grab;border-radius:9% / 16%;background:transparent}
+.move-cam:active{cursor:grabbing}
+.move-cam:hover,.move-cam:focus-visible{outline:2px solid #caff59}
+.size-cam{top:0;left:0;width:30px;height:30px;display:grid;place-items:center;background:#caff59;color:#16161c;border-radius:50%;font-size:20px;cursor:nwse-resize;line-height:1}
+.camera-tip{justify-content:center;text-align:center;margin-top:14px}
 .avatar{position:relative;color:var(--ink);border-radius:100%;padding:32px;font-size:38px;line-height:1}
 .feeds article span{position:absolute;bottom:18px;left:18px;padding:8px 16px;border-radius:32px;background:#000a}
 .studio footer{justify-content:center;flex-wrap:wrap;margin-top:22px}
 .studio .pill{background:#30313a;gap:10px}
 .studio .off,.studio .pill:hover{background:var(--paper);color:var(--ink)}
 .studio .leave{background:#ff684e;color:#16161c}
+.studio .roster{align-self:center;width:min(100%,620px);margin-top:16px;max-height:32vh;overflow:auto;border-radius:18px;background:#20212a;padding:0 16px}
+.roster summary{cursor:pointer;padding:14px 0;color:#caff59;font-size:14px}
+.roster div{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:10px 0;border-top:1px solid #ffffff24}
+.roster span{flex:1;overflow-wrap:anywhere}
+.roster .code{padding:9px 12px}
+.roster .code:hover{background:#ffffff20}
+.roster p{padding-bottom:16px}
+.studio button:disabled{opacity:.55;cursor:default}
 .studio svg{width:20px;fill:none;stroke:currentColor;stroke-width:1.7}
 @keyframes rise{from{opacity:0;transform:translateY(16px)}}
 @keyframes float{to{transform:rotate(9deg)}}

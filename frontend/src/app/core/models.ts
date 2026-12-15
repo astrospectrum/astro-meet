@@ -20,6 +20,9 @@ export interface RoomInfo {
 export interface JoinResponse {
   room: RoomInfo;
   signalingToken: string;
+  signalingUrl?: string;
+  host: boolean;
+  sfu?: boolean;
   iceServers: RTCIceServer[];
 }
 

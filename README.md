@@ -4,6 +4,23 @@
 
 Use Node 22 (the repository includes `.nvmrc`). Angular 19 does not support Node 26, which can cause the frontend builder to abort with exit code 134.
 
+## Local broadcasts on one Mac
+
+Use Node 22, install both packages as below (including backend dev dependencies), and run `npm start` from the repository root. The local backend needs the existing Google and Neon setup, NODE_ENV=development, FRONTEND_URL=http://localhost:4200, and no VERCEL flag. Leave frontend API_URL unset to use http://localhost:3000/api.
+
+1. Open http://localhost:4200/app in Chrome, sign in, click Go live, and allow camera and microphone.
+2. Copy the full room URL into a private window on the same Mac. Stay signed out there. A second regular tab shares your host session.
+3. Open another private tab with the same URL to test a second viewer. Use headphones to avoid feedback. Click Play with sound if autoplay is blocked.
+4. Check the join response for `sfu: true`. The first broadcast launches the native worker. One Opus and one VP8 producer feed all viewers. Media uses 127.0.0.1, so a phone or remote viewer cannot join this test. No TURN or VPS is required.
+
+For a synthetic two-viewer test without Google, Neon or a camera, run from the root:
+
+```sh
+npm run build --prefix backend
+npm install --prefix backend/test --no-save @roamhq/wrtc@0.10.0
+node backend/test/broadcast.cjs
+```
+
 ## 1. Configure Environment
 
 Create `backend/.env` from `backend/.env.example`:
@@ -14,15 +31,16 @@ cp backend/.env.example backend/.env
 
 Edit `backend/.env` with your Neon `DATABASE_URL`, `GOOGLE_CLIENT_ID`, `FRONTEND_URL`, and a random `SIGNALING_SECRET` of at least 32 characters. LiveKit is not used.
 
-For reliable connections across mobile networks and restrictive NATs, run your own coturn instance and set `ICE_SERVERS_JSON` to a JSON array. Example:
+For temporary TURN credentials, configure coturn with `use-auth-secret`, a realm matching your relay domain, and `static-auth-secret` set to a separate random secret. On the API set the same secret as `TURN_SHARED_SECRET`. Never put the shared secret in the frontend. Replace the example domain and include the TLS URL only if your relay has a valid certificate.
 
 ```bash
-ICE_SERVERS_JSON='[{"urls":"stun:turn.example.com:3478"},{"urls":"turn:turn.example.com:3478","username":"YOUR_TURN_USER","credential":"YOUR_TURN_PASSWORD"}]'
+TURN_SHARED_SECRET=<same-secret-as-coturn>
+ICE_SERVERS_JSON='[{"urls":"stun:turn.example.com:3478"},{"urls":["turn:turn.example.com:3478?transport=udp","turns:turn.example.com:5349?transport=tcp"]}]'
 ```
 
-Without it, development falls back to a public STUN server; production calls should use your own TURN server.
+The API signs one-hour credentials for each join. The client refreshes connection settings every 45 minutes. Without the secret, existing static ICE configurations pass through unchanged. Without ICE configuration the app uses public STUN only.
 
-Edit `frontend/src/environments/environment.ts` (and `frontend/src/environments/environment.prod.ts` for production) with your `apiUrl` and `googleClientId`.
+Set `GOOGLE_CLIENT_ID` in `frontend/.env`. The frontend generates its configuration from this file or environment variables at startup and build time. Set `API_URL` only to override the default.
 
 ## 2. Install Dependencies
 
@@ -63,11 +81,20 @@ npm start
 
 ## Architecture and limits
 
-The browser sends end-to-end encrypted WebRTC media directly between participants. The Nest server only authorizes a short-lived room token and relays SDP/ICE signaling over Socket.IO. This makes 1:1 calls very responsive and removes LiveKit entirely.
+Join codes accept eight letters or digits, with the dash inserted automatically. Private calls expire after 30 seconds with no connected participants, including newly created calls that nobody enters. A signaling connection before the deadline cancels expiry. Broadcasts have no empty-room timeout. Apply the database migrations before deploying both the API and signaling service. Both services must share the same `SIGNALING_SECRET`.
 
-This is a mesh transport: each publisher creates one outbound connection per participant. Keep calls small (best at 2–4 people) and use a dedicated SFU you operate yourself (for example, mediasoup or Pion) before offering large rooms or one-to-many broadcasts.
+Private calls use WebRTC mesh with a four-connection limit including the host. The host can mute a microphone (the participant can unmute), remove a connection, leave, or end the call for everyone. Removal allows a fresh join. In broadcasts the viewers only receive media, so hosts can pause or restore audio for individual viewers. Screen sharing replaces camera video and keeps the microphone. It requires localhost or HTTPS and browser capture support.
 
-Or start them separately:
+Local broadcasts use mediasoup. WebRTC encrypts each leg between browser and SFU. On Vercel alone the default broadcast path sends a separate stream from the host to each viewer. Membership, limits and moderation are per signaling process. Use a single persistent server for consistent room state.
+
+### Dedicated media server
+
+1. Install the backend on one Node 22 server with `npm ci --include=dev` in the backend directory. Keep mediasoup installed at runtime. Set the same database, signaling secret, Google client ID and frontend origin as the API. Leave `VERCEL` and `SIGNALING_URL` unset on this server.
+2. Set `NODE_ENV=production` and `SFU_ANNOUNCED_ADDRESS` to its reachable public IP. Allow UDP and TCP ports 40000–40999 directly to that machine. Run `npm run build` and `npm start` inside backend.
+3. Proxy HTTPS and WebSocket upgrades for `/signal/` to that backend. If using the Vercel API, set `SIGNALING_URL=https://media.example.com` on the API using your real media origin without a path. Redeploy the API and frontend together. This routes both calls and broadcasts through that signaling process and enables SFU broadcasts. If hosting the API alongside signaling instead, proxy `/api/` to it too and leave `SIGNALING_URL` unset.
+4. Verify a broadcast join returns `sfu: true` and the expected signaling origin. TURN is a separate relay for restrictive networks.
+
+## Starting the local services separately
 
 Backend (NestJS 11):
 

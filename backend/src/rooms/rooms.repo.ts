@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { Kysely } from 'kysely';
+import { Kysely, sql } from 'kysely';
 import { Database, KYSELY_DB, RoomRecord } from '../db/db';
 
 export interface CreateRoomInput {
@@ -9,7 +9,7 @@ export interface CreateRoomInput {
   host_id: string;
 }
 
-export interface LiveRoomWithHost extends RoomRecord {
+export interface LiveRoomWithHost extends Omit<RoomRecord, 'call_members' | 'call_expires_at'> {
   host_name: string;
 }
 
@@ -27,7 +27,7 @@ export class RoomsRepo {
   async createRoom(input: CreateRoomInput): Promise<RoomRecord> {
     return this.db
       .insertInto('rooms')
-      .values(input)
+      .values({...input, call_expires_at: input.type === 'call' ? sql<Date>`now() + interval '30 seconds'` : null})
       .returningAll()
       .executeTakeFirstOrThrow();
   }
@@ -48,7 +48,30 @@ export class RoomsRepo {
       ])
       .where('rooms.code', '=', code)
       .where('rooms.is_live', '=', true)
+      .where(sql<boolean>`(rooms.call_expires_at is null or rooms.call_expires_at > now())`)
       .executeTakeFirst();
+  }
+
+  // Serialize changes on the room row, even across different signaling processes.
+  async presence(code: string, id: string, joined: boolean): Promise<boolean> {
+    const result = joined
+      ? await sql`update rooms set call_expires_at = null,
+          call_members = array_append(call_members, ${id}::text)
+          where code = ${code} and type = 'call' and is_live
+            and (call_expires_at is null or call_expires_at > now())
+            and not (${id} = any(call_members))`.execute(this.db)
+      : await sql`update rooms set call_members = array_remove(call_members, ${id}::text),
+          call_expires_at = case when cardinality(call_members) = 1
+            then now() + interval '30 seconds' else null end
+          where code = ${code} and type = 'call' and is_live
+            and ${id} = any(call_members)`.execute(this.db);
+    return result.numAffectedRows === 1n;
+  }
+
+  async expireCall(code: string) {
+    await sql`update rooms set is_live = false where code = ${code}
+      and type = 'call' and is_live and call_expires_at <= now()
+      and cardinality(call_members) = 0`.execute(this.db);
   }
 
   async listLiveBroadcasts(
@@ -75,7 +98,7 @@ export class RoomsRepo {
   async endRoomByCode(code: string): Promise<void> {
     await this.db
       .updateTable('rooms')
-      .set({ is_live: false })
+      .set({ is_live: false, call_members: [], call_expires_at: null })
       .where('code', '=', code)
       .where('is_live', '=', true)
       .execute();

@@ -1,55 +1,61 @@
 {
-  "hash": "03a7be77",
-  "configHash": "a5b4f59a",
-  "lockfileHash": "aecdf871",
-  "browserHash": "cdadb73c",
+  "hash": "138347ed",
+  "configHash": "201f03b9",
+  "lockfileHash": "6766a535",
+  "browserHash": "738fd836",
   "optimized": {
     "@angular/common": {
       "src": "../../../../../../node_modules/@angular/common/fesm2022/common.mjs",
       "file": "@angular_common.js",
-      "fileHash": "f191abf6",
+      "fileHash": "29955b2d",
       "needsInterop": false
     },
     "@angular/common/http": {
       "src": "../../../../../../node_modules/@angular/common/fesm2022/http.mjs",
       "file": "@angular_common_http.js",
-      "fileHash": "f7c9aad9",
+      "fileHash": "f577de7d",
       "needsInterop": false
     },
     "@angular/core": {
       "src": "../../../../../../node_modules/@angular/core/fesm2022/core.mjs",
       "file": "@angular_core.js",
-      "fileHash": "56ba570c",
+      "fileHash": "3a521af2",
       "needsInterop": false
     },
     "@angular/core/rxjs-interop": {
       "src": "../../../../../../node_modules/@angular/core/fesm2022/rxjs-interop.mjs",
       "file": "@angular_core_rxjs-interop.js",
-      "fileHash": "5723e861",
+      "fileHash": "519c06cd",
       "needsInterop": false
     },
     "@angular/platform-browser": {
       "src": "../../../../../../node_modules/@angular/platform-browser/fesm2022/platform-browser.mjs",
       "file": "@angular_platform-browser.js",
-      "fileHash": "12270ec7",
+      "fileHash": "1a91461f",
       "needsInterop": false
     },
     "@angular/router": {
       "src": "../../../../../../node_modules/@angular/router/fesm2022/router.mjs",
       "file": "@angular_router.js",
-      "fileHash": "a8dbf26d",
+      "fileHash": "cdbb5174",
       "needsInterop": false
+    },
+    "mediasoup-client": {
+      "src": "../../../../../../node_modules/mediasoup-client/lib/index.js",
+      "file": "mediasoup-client.js",
+      "fileHash": "fe9440fb",
+      "needsInterop": true
     },
     "rxjs": {
       "src": "../../../../../../node_modules/rxjs/dist/esm5/index.js",
       "file": "rxjs.js",
-      "fileHash": "a5bff41f",
+      "fileHash": "331dc258",
       "needsInterop": false
     },
     "socket.io-client": {
       "src": "../../../../../../node_modules/socket.io-client/build/esm/index.js",
       "file": "socket__io-client.js",
-      "fileHash": "35a82dc6",
+      "fileHash": "c1ad5b3d",
       "needsInterop": false
     }
   },
@@ -71,6 +77,9 @@
     },
     "chunk-GCVRWUXO": {
       "file": "chunk-GCVRWUXO.js"
+    },
+    "chunk-KKFIYUVJ": {
+      "file": "chunk-KKFIYUVJ.js"
     },
     "chunk-4MWRP73S": {
       "file": "chunk-4MWRP73S.js"

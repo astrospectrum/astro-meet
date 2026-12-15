@@ -68,7 +68,22 @@ export class HomeComponent {
   }
 
   onCodeInput(event: Event): void {
-    this.roomCode.set((event.target as HTMLInputElement).value);
+    const input = event.target as HTMLInputElement;
+    const clean = (text: string) => text.toLowerCase().replace(/[^a-z0-9]/g, '');
+    let digits = clean(input.value).slice(0, 8);
+    let position = clean(input.value.slice(0, input.selectionStart ?? input.value.length)).length;
+    // Backspacing over the automatic separator should erase the preceding character.
+    if ((event as InputEvent).inputType === 'deleteContentBackward' &&
+        this.roomCode().includes('-') && !input.value.includes('-') && position === 4 &&
+        digits === clean(this.roomCode())) {
+      digits = digits.slice(0, 3) + digits.slice(4);
+      position--;
+    }
+    const code = digits.length < 4 ? digits : digits.slice(0, 4) + '-' + digits.slice(4);
+    const caret = position >= 4 ? position + 1 : position;
+    input.value = code;
+    input.setSelectionRange(caret, caret);
+    this.roomCode.set(code);
     if (this.codeError()) {
       this.codeError.set(null);
     }

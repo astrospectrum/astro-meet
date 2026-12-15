@@ -17,10 +17,13 @@ const common_1 = require("@nestjs/common");
 const throttler_1 = require("@nestjs/throttler");
 const auth_guard_1 = require("../auth/auth.guard");
 const rooms_service_1 = require("./rooms.service");
+const signaling_gateway_1 = require("./signaling.gateway");
 let RoomsController = class RoomsController {
     roomsService;
-    constructor(roomsService) {
+    gateway;
+    constructor(roomsService, gateway) {
         this.roomsService = roomsService;
+        this.gateway = gateway;
     }
     createCall(req) {
         return this.roomsService.createCall(req.user);
@@ -31,11 +34,19 @@ let RoomsController = class RoomsController {
     listBroadcasts(limit, offset) {
         return this.roomsService.listBroadcasts(limit, offset);
     }
+    async live(code) {
+        return { live: await this.roomsService.isLive(code) };
+    }
+    presence(code, body) {
+        return this.roomsService.signedPresence(code, body);
+    }
     joinRoom(code, req) {
         return this.roomsService.joinRoom(code, req.user);
     }
-    endRoom(code, req) {
-        return this.roomsService.endRoom(code, req.user);
+    async endRoom(code, req) {
+        const result = await this.roomsService.endRoom(code, req.user);
+        this.gateway.end(code.trim().toLowerCase());
+        return result;
     }
 };
 exports.RoomsController = RoomsController;
@@ -67,6 +78,23 @@ __decorate([
     __metadata("design:returntype", Promise)
 ], RoomsController.prototype, "listBroadcasts", null);
 __decorate([
+    (0, common_1.Get)(':code/live'),
+    __param(0, (0, common_1.Param)('code')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String]),
+    __metadata("design:returntype", Promise)
+], RoomsController.prototype, "live", null);
+__decorate([
+    (0, common_1.Post)(':code/presence'),
+    (0, common_1.HttpCode)(200),
+    (0, throttler_1.Throttle)({ default: { limit: 600, ttl: 60000 } }),
+    __param(0, (0, common_1.Param)('code')),
+    __param(1, (0, common_1.Body)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String, Object]),
+    __metadata("design:returntype", void 0)
+], RoomsController.prototype, "presence", null);
+__decorate([
     (0, common_1.Post)(':code/join'),
     (0, common_1.HttpCode)(200),
     (0, common_1.UseGuards)(auth_guard_1.OptionalAuthGuard),
@@ -89,6 +117,6 @@ __decorate([
 ], RoomsController.prototype, "endRoom", null);
 exports.RoomsController = RoomsController = __decorate([
     (0, common_1.Controller)('rooms'),
-    __metadata("design:paramtypes", [rooms_service_1.RoomsService])
+    __metadata("design:paramtypes", [rooms_service_1.RoomsService, signaling_gateway_1.SignalingGateway])
 ], RoomsController);
 //# sourceMappingURL=rooms.controller.js.map

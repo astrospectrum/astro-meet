@@ -6,7 +6,7 @@ export interface CreateRoomInput {
     type: 'call' | 'broadcast';
     host_id: string;
 }
-export interface LiveRoomWithHost extends RoomRecord {
+export interface LiveRoomWithHost extends Omit<RoomRecord, 'call_members' | 'call_expires_at'> {
     host_name: string;
 }
 export interface BroadcastListItem {
@@ -20,6 +20,8 @@ export declare class RoomsRepo {
     constructor(db: Kysely<Database>);
     createRoom(input: CreateRoomInput): Promise<RoomRecord>;
     findLiveByCode(code: string): Promise<LiveRoomWithHost | undefined>;
+    presence(code: string, id: string, joined: boolean): Promise<boolean>;
+    expireCall(code: string): Promise<void>;
     listLiveBroadcasts(limit: number, offset: number): Promise<BroadcastListItem[]>;
     endRoomByCode(code: string): Promise<void>;
 }

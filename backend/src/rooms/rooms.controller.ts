@@ -17,6 +17,7 @@ import {
 } from '../auth/auth.guard';
 import { BroadcastListItem } from './rooms.repo';
 import { JoinRoomResult, RoomsService } from './rooms.service';
+import { SignalingGateway } from './signaling.gateway';
 
 interface CreateBroadcastBody {
   title?: unknown;
@@ -24,7 +25,7 @@ interface CreateBroadcastBody {
 
 @Controller('rooms')
 export class RoomsController {
-  constructor(private readonly roomsService: RoomsService) {}
+  constructor(private readonly roomsService: RoomsService, private readonly gateway: SignalingGateway) {}
 
   @Post('call')
   @UseGuards(AuthGuard)
@@ -51,6 +52,18 @@ export class RoomsController {
     return this.roomsService.listBroadcasts(limit, offset);
   }
 
+  @Get(':code/live')
+  async live(@Param('code') code: string) {
+    return { live: await this.roomsService.isLive(code) };
+  }
+
+  @Post(':code/presence')
+  @HttpCode(200)
+  @Throttle({default: {limit: 600, ttl: 60000}})
+  presence(@Param('code') code: string, @Body() body: Parameters<RoomsService['signedPresence']>[1]) {
+    return this.roomsService.signedPresence(code, body);
+  }
+
   @Post(':code/join')
   @HttpCode(200)
   @UseGuards(OptionalAuthGuard)
@@ -65,10 +78,12 @@ export class RoomsController {
   @Post(':code/end')
   @HttpCode(200)
   @UseGuards(AuthGuard)
-  endRoom(
+  async endRoom(
     @Param('code') code: string,
     @Req() req: AuthenticatedRequest,
   ): Promise<{ ok: boolean }> {
-    return this.roomsService.endRoom(code, req.user!);
+    const result = await this.roomsService.endRoom(code, req.user!);
+    this.gateway.end(code.trim().toLowerCase());
+    return result;
   }
 }

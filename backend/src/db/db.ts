@@ -33,6 +33,8 @@ export interface RoomsTable {
   type: 'call' | 'broadcast';
   host_id: string;
   is_live: Generated<boolean>;
+  call_expires_at: Date | null;
+  call_members: Generated<string[]>;
   created_at: Generated<Date>;
 }
 

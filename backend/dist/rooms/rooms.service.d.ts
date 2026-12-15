@@ -12,6 +12,9 @@ export interface PublicRoom {
 export interface JoinRoomResult {
     room: PublicRoom;
     signalingToken: string;
+    signalingUrl?: string;
+    host: boolean;
+    sfu: boolean;
     iceServers: Array<{
         urls: string | string[];
         username?: string;
@@ -24,6 +27,9 @@ export interface SignalingClaims {
     name: string;
     canPublish: boolean;
     exp: number;
+    sfu: boolean;
+    host: boolean;
+    type: PublicRoom['type'];
 }
 export declare class RoomsService {
     private readonly roomsRepo;
@@ -42,6 +48,17 @@ export declare class RoomsService {
     private generateRoomCode;
     private validateCode;
     private sanitizeTitle;
+    private scheduleExpiry;
+    presence(code: string, id: string, joined: boolean): Promise<boolean>;
+    signedPresence(code: string, body: {
+        id: string;
+        joined: boolean;
+        time: number;
+        signature: string;
+    }): Promise<{
+        changed: boolean;
+    }>;
+    isLive(code: string): Promise<boolean>;
     validateSignalingToken(token: unknown): SignalingClaims | null;
     private issueSignalingToken;
     private iceServers;

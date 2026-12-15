@@ -24,7 +24,7 @@ let RoomsRepo = class RoomsRepo {
     async createRoom(input) {
         return this.db
             .insertInto('rooms')
-            .values(input)
+            .values({ ...input, call_expires_at: input.type === 'call' ? (0, kysely_1.sql) `now() + interval '30 seconds'` : null })
             .returningAll()
             .executeTakeFirstOrThrow();
     }
@@ -44,7 +44,27 @@ let RoomsRepo = class RoomsRepo {
         ])
             .where('rooms.code', '=', code)
             .where('rooms.is_live', '=', true)
+            .where((0, kysely_1.sql) `(rooms.call_expires_at is null or rooms.call_expires_at > now())`)
             .executeTakeFirst();
+    }
+    async presence(code, id, joined) {
+        const result = joined
+            ? await (0, kysely_1.sql) `update rooms set call_expires_at = null,
+          call_members = array_append(call_members, ${id}::text)
+          where code = ${code} and type = 'call' and is_live
+            and (call_expires_at is null or call_expires_at > now())
+            and not (${id} = any(call_members))`.execute(this.db)
+            : await (0, kysely_1.sql) `update rooms set call_members = array_remove(call_members, ${id}::text),
+          call_expires_at = case when cardinality(call_members) = 1
+            then now() + interval '30 seconds' else null end
+          where code = ${code} and type = 'call' and is_live
+            and ${id} = any(call_members)`.execute(this.db);
+        return result.numAffectedRows === 1n;
+    }
+    async expireCall(code) {
+        await (0, kysely_1.sql) `update rooms set is_live = false where code = ${code}
+      and type = 'call' and is_live and call_expires_at <= now()
+      and cardinality(call_members) = 0`.execute(this.db);
     }
     async listLiveBroadcasts(limit, offset) {
         return this.db
@@ -66,7 +86,7 @@ let RoomsRepo = class RoomsRepo {
     async endRoomByCode(code) {
         await this.db
             .updateTable('rooms')
-            .set({ is_live: false })
+            .set({ is_live: false, call_members: [], call_expires_at: null })
             .where('code', '=', code)
             .where('is_live', '=', true)
             .execute();

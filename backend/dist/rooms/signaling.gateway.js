@@ -10,14 +10,22 @@ var __metadata = (this && this.__metadata) || function (k, v) {
 };
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.SignalingGateway = void 0;
+const broadcast_hub_1 = require("./broadcast-hub");
 const common_1 = require("@nestjs/common");
 const socket_io_1 = require("socket.io");
 const rooms_service_1 = require("./rooms.service");
 let SignalingGateway = class SignalingGateway {
     rooms;
+    hub = new broadcast_hub_1.BroadcastHub();
+    onModuleDestroy() { this.hub.close(); }
     io = null;
     constructor(rooms) {
         this.rooms = rooms;
+    }
+    end(code) {
+        const channel = 'room:' + code;
+        this.io?.to(channel).emit('ended');
+        this.io?.in(channel).disconnectSockets(true);
     }
     attach(server, origin) {
         this.io = new socket_io_1.Server(server, { path: '/signal', cors: { origin, credentials: true } });
@@ -26,29 +34,114 @@ let SignalingGateway = class SignalingGateway {
             if (!claims)
                 return next(new Error('Unauthorized signaling connection'));
             socket.data.claims = claims;
-            next();
+            if (claims.type === 'call') {
+                const id = socket.id;
+                const leave = () => {
+                    void this.rooms.presence(claims.room, id, false)
+                        .catch(() => console.warn('Could not release call membership'));
+                };
+                void this.rooms.presence(claims.room, id, true).then(joined => {
+                    if (!joined)
+                        return next(new Error('Room ended'));
+                    if (socket.conn.readyState !== 'open')
+                        return leave();
+                    socket.once('disconnect', leave);
+                    next();
+                }).catch(() => next(new Error('Room unavailable')));
+                return;
+            }
+            void this.rooms.isLive(claims.room).then(live => next(live ? undefined : new Error('Room ended'))).catch(() => next(new Error('Room unavailable')));
         });
         this.io.on('connection', (socket) => this.connect(socket));
     }
     connect(socket) {
         const claims = socket.data.claims;
-        const roomName = `room:${claims.room}`;
-        const peers = Array.from(this.io.sockets.adapter.rooms.get(roomName) ?? []).map((id) => {
-            const peer = this.io.sockets.sockets.get(id);
-            const p = peer.data.claims;
-            return { socketId: id, identity: p.identity, name: p.name, canPublish: p.canPublish };
+        const io = this.io;
+        const { room, type, host, sfu } = claims;
+        const channel = 'room:' + room;
+        const members = () => [...(io.sockets.adapter.rooms.get(channel) ?? [])]
+            .map(id => io.sockets.sockets.get(id)).filter((peer) => !!peer);
+        const others = members();
+        if (type === 'call' && others.length >= 4) {
+            socket.emit('room-full', { limit: 4 });
+            socket.disconnect(true);
+            return;
+        }
+        if (type === 'broadcast' && host && others.some(p => p.data.claims.host)) {
+            socket.emit('rejected', 'This account is already broadcasting. Watch in a private window.');
+            socket.disconnect(true);
+            return;
+        }
+        const info = (p) => ({
+            socketId: p.id, name: p.data.claims.name, canPublish: p.data.claims.canPublish,
         });
-        socket.join(roomName);
-        socket.emit('peers', peers);
-        socket.to(roomName).emit('peer-joined', { socketId: socket.id, identity: claims.identity, name: claims.name, canPublish: claims.canPublish });
-        socket.on('signal', (payload) => {
-            if (!payload || typeof payload.to !== 'string')
+        const roster = () => {
+            const all = members();
+            for (const owner of all.filter(p => p.data.claims.host)) {
+                owner.emit('participant-list', all.filter(p => !p.data.claims.host).map(p => ({
+                    id: p.id, name: p.data.claims.name, muted: !!p.data.muted,
+                })));
+            }
+        };
+        socket.join(channel);
+        roster();
+        socket.on('disconnect', () => {
+            roster();
+            if (!sfu)
+                socket.to(channel).emit('peer-left', { socketId: socket.id });
+        });
+        socket.on('host-control', (command, ack) => {
+            if (!host || !command || !socket.connected)
                 return;
-            const target = this.io.sockets.sockets.get(payload.to);
-            if (target?.rooms.has(roomName))
-                target.emit('signal', { from: socket.id, data: payload.data });
+            if (command.action === 'end') {
+                socket.to(channel).emit('ended');
+                socket.to(channel).disconnectSockets(true);
+                if (typeof ack === 'function')
+                    ack();
+                return;
+            }
+            const peer = io.sockets.sockets.get(command.target);
+            if (!peer?.rooms.has(channel) || peer.data.claims.host)
+                return;
+            if (command.action === 'remove') {
+                peer.emit('removed');
+                peer.disconnect(true);
+            }
+            else if (command.action === 'mute' && type === 'call') {
+                peer.data.muted = true;
+                peer.emit('mute-mic');
+                roster();
+            }
+            else if (type === 'broadcast' && command.action === 'audio' && typeof command.muted === 'boolean') {
+                peer.data.muted = command.muted;
+                if (sfu)
+                    void peer.data.setAudio(command.muted).catch(() => socket.emit('control-error'));
+                peer.emit('viewer-audio', command.muted);
+                roster();
+            }
         });
-        socket.on('disconnect', () => socket.to(roomName).emit('peer-left', { socketId: socket.id }));
+        socket.on('mic', muted => {
+            if (type !== 'call' || typeof muted !== 'boolean')
+                return;
+            socket.data.muted = muted;
+            roster();
+        });
+        if (sfu) {
+            this.hub.join(socket, room, host);
+            return;
+        }
+        const visible = others.filter(p => type === 'call' || host || p.data.claims.host);
+        socket.emit('peers', visible.map(info));
+        for (const p of visible)
+            p.emit('peer-joined', info(socket));
+        socket.on('signal', payload => {
+            const peer = io.sockets.sockets.get(payload?.to);
+            if (!peer?.rooms.has(channel) || peer === socket)
+                return;
+            if (type === 'broadcast' && !host && (!peer.data.claims.host || payload.data?.type === 'offer'))
+                return;
+            peer.emit('signal', { from: socket.id, name: claims.name, data: payload.data });
+        });
     }
 };
 exports.SignalingGateway = SignalingGateway;
