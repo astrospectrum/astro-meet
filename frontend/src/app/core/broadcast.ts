@@ -120,6 +120,7 @@ export function broadcast(socket: Socket, stream: MediaStream | null,
     socket.disconnect();
   };
   return Object.assign(stop, {
+    stats: () => current?.getStats(),
     async refreshIce(servers: RTCIceServer[]) {
       await current?.updateIceServers({iceServers: servers});
     },

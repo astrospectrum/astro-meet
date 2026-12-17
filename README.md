@@ -8,7 +8,7 @@ Use Node 22 (the repository includes `.nvmrc`). Angular 19 does not support Node
 
 Use Node 22, install both packages as below (including backend dev dependencies), and run `npm start` from the repository root. The local backend needs the existing Google and Neon setup, NODE_ENV=development, FRONTEND_URL=http://localhost:4200, and no VERCEL flag. Leave frontend API_URL unset to use http://localhost:3000/api.
 
-1. Open http://localhost:4200/app in Chrome, sign in, click Go live, and allow camera and microphone.
+1. Open http://localhost:4200/app in Chrome, sign in, choose **Open studio**, and allow camera and microphone. Check your private preview, then select **Go live**.
 2. Copy the full room URL into a private window on the same Mac. Stay signed out there. A second regular tab shares your host session.
 3. Open another private tab with the same URL to test a second viewer. Use headphones to avoid feedback. Click Play with sound if autoplay is blocked.
 4. Check the join response for `sfu: true`. The first broadcast launches the native worker. One Opus and one VP8 producer feed all viewers. Media uses 127.0.0.1, so a phone or remote viewer cannot join this test. No TURN or VPS is required.
@@ -20,6 +20,46 @@ npm run build --prefix backend
 npm install --prefix backend/test --no-save @roamhq/wrtc@0.10.0
 node backend/test/broadcast.cjs
 ```
+
+## Studio and room controls
+
+Opening the studio creates a private local preview. The broadcast appears in the directory only after the host chooses **Go live**. A returning host following an existing live link rejoins that room directly. Calls open directly too.
+
+| Key | Scene | Audio |
+| --- | --- | --- |
+| 1 | Camera | Microphone |
+| 2 | Screen | Microphone and shared sound |
+| 3 | Combined | Microphone and shared sound |
+| 4 | Starting soon | Silent |
+| 5 | Be right back | Silent |
+
+Shortcuts pause while editing a field or slider. Switching scenes keeps an existing display capture available until **Stop sharing**. Choose a source with sound enabled in the browser picker. The shared volume slider stays disabled when the browser supplies video only. **Mute** controls the microphone separately.
+
+In Combined, drag the camera to position it and use the highlighted corner to resize. Choose a circle, rounded square or rectangle. Blur, Aurora and a local photo use MediaPipe segmentation in your browser. The browser loads model assets from this app on first use. Background effects can miss edges and cost CPU or GPU time.
+
+Chat and reactions stay within a signaling room. Each tab retains its most recent 100 received messages while connected to that room. There is no server chat archive. The gateway accepts up to six messages or reactions per four seconds per connection. Counts reflect connected sockets on that signaling process and exclude the broadcaster for broadcasts. Every 2.5 seconds the app samples WebRTC statistics when available. The displayed bitrate combines incoming and outgoing media. Quality uses the highest reported latency or packet loss among active connections. SFU stats describe the browser's leg to the SFU.
+
+### Run the local Chrome studio checks
+
+Use Node 22 and installed Google Chrome. From the repo root, prepare the backend, Chrome driver and signaling package, then start the test frontend.
+
+```sh
+npm run build --prefix backend
+npm install --prefix signal
+npm install --prefix backend/test --no-save playwright-core@1.66.0
+cd frontend
+node_modules/.bin/ng serve --host 127.0.0.1 --port 4277
+```
+
+From another terminal in the repo root run each scenario.
+
+```sh
+node backend/test/studio.cjs call
+node backend/test/studio.cjs p2p
+node backend/test/studio.cjs sfu
+```
+
+These tests isolate identity and room data. They use real Socket.IO, WebRTC, a generated Chrome tab, fake camera and microphone inputs, and an injected audio tone for the second mixer channel. The P2P broadcast test loads the standalone signaling service. The SFU case launches the native mediasoup worker.
 
 ## 1. Configure Environment
 

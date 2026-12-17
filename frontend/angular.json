@@ -17,6 +17,7 @@
             "browser": "src/main.ts",
             "polyfills": ["zone.js"],
             "tsConfig": "tsconfig.app.json",
+            "assets": [{"glob":"selfie_segmentation*","input":"node_modules/@mediapipe/selfie_segmentation","output":"effects"}],
             "styles": ["src/styles.css"]
           },
           "configurations": {

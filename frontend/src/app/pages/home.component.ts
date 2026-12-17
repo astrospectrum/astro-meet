@@ -1,3 +1,6 @@
+import { ThemeService } from '../core/theme.service';
+import { LandingComponent } from './landing/landing.component';
+import { ActivatedRoute } from '@angular/router';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -14,39 +17,54 @@ const ROOM_CODE_REGEX = /^[a-z0-9]{4}-[a-z0-9]{4}$/;
 @Component({
   selector: 'app-home',
   standalone: true,
+  imports: [LandingComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
+    @if(theme.orbit() && rootPage && !editing){
+      <app-landing/>
+    } @else {
     <main class="wrap desk">
-      <small><i class="dot"></i> Dashboard</small>
-      <h1>Let’s <em>connect.</em></h1>
+      @if(theme.orbit()){
+        <small><i class="dot"></i> Dashboard</small>
+        <h1>Let’s <em>connect.</em></h1>
+      }
+      <section id="join">
+        @if(theme.orbit()){<h2>Have a code?</h2>}
+        @else {<h1>Join a room</h1><p>Enter the code shared by your host.</p>}
+        <form (submit)="joinWithCode($event)">
+          <input #codeInput aria-label="Room code" placeholder="Room code" [value]="roomCode()" (input)="onCodeInput($event)" autocapitalize="off" autocomplete="off" spellcheck="false" [attr.aria-invalid]="!!codeError()">
+          <button class="pill blue">Join room</button>
+        </form>
+        @if(codeError()){<p class="warn" role="alert">{{codeError()}}</p>}
+      </section>
       @if(error()){<p class="warn" role="alert">{{error()}}</p>}
       <div class="panels">
-        <article class="panel blue">
-          <small>01 / Private</small><div class="rings" aria-hidden="true"></div>
-          <h2>Video call</h2><p>Invite people with a room code.</p>
-          <button class="pill paper" (click)="startCall()" [disabled]="creatingCall()">{{ creatingCall() ? 'Starting…' : 'Start a call' }} <span>↗</span></button>
+        <article class="panel" [class.blue]="theme.orbit()">
+          @if(theme.orbit()){<small>01 / Private</small><div class="rings"></div>}
+          <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="2" y="5" width="14" height="14" rx="3"/><path d="m16 10 6-4v12l-6-4"/></svg>
+          <h2>{{theme.orbit() ? 'Video call' : 'Private video call'}}</h2>
+          <p>Talk with up to 4 people, including you. Share the room code to invite others.</p>
+          <button class="pill outline" (click)="startCall()" [disabled]="creatingCall()">{{creatingCall() ? 'Starting…' : 'Start a call'}}</button>
         </article>
-        <article class="panel ink">
-          <small>02 / Public</small><div class="rings radio" aria-hidden="true"></div>
-          <h2>Broadcast</h2><p>Anyone with the link can watch.</p>
+        <article class="panel" [class.ink]="theme.orbit()">
+          @if(theme.orbit()){<small>02 / Public</small><div class="rings radio"></div>}
+          <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2"/><path d="M8 8a6 6 0 0 0 0 8m8-8a6 6 0 0 1 0 8M5 5a10 10 0 0 0 0 14M19 5a10 10 0 0 1 0 14"/></svg>
+          <h2>{{theme.orbit() ? 'Broadcast' : 'Public broadcast'}}</h2>
+          <p>Anyone can watch. Preview your camera and screen before you go live.</p>
           <form (submit)="$event.preventDefault(); startBroadcast()">
             <input aria-label="Broadcast title" placeholder="Title (optional)" maxlength="80" [value]="broadcastTitle()" (input)="onTitleInput($event)">
-            <button class="pill paper" [disabled]="creatingBroadcast()">{{creatingBroadcast() ? 'Starting…' : 'Go live'}} ↗</button>
+            <button class="pill outline">Open studio</button>
           </form>
         </article>
       </div>
-      <section id="join">
-        <h2>Have a code?</h2>
-        <form (submit)="joinWithCode($event)">
-          <input #codeInput aria-label="Room code" placeholder="xxxx-xxxx" [value]="roomCode()" (input)="onCodeInput($event)" autocapitalize="off">
-          <button class="pill ink">Join room →</button>
-        </form>
-      </section>
-      @if(codeError()){<p class="warn" role="alert">{{codeError()}}</p>}
     </main>
+    }
   `,
 })
 export class HomeComponent {
+  readonly theme = inject(ThemeService);
+  protected editing = false;
+  readonly rootPage = inject(ActivatedRoute).snapshot.routeConfig?.path === '';
   private readonly api = inject(ApiService);
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
@@ -56,18 +74,19 @@ export class HomeComponent {
   readonly codeError = signal<string | null>(null);
   readonly error = signal<string | null>(null);
   readonly creatingCall = signal(false);
-  readonly creatingBroadcast = signal(false);
 
-  private codeInput = viewChild.required<ElementRef<HTMLInputElement>>('codeInput');
+  private codeInput = viewChild<ElementRef<HTMLInputElement>>('codeInput');
   ngAfterViewInit() {
-    if (location.hash === '#join') this.codeInput().nativeElement.focus();
+    if (location.hash === '#join') this.codeInput()?.nativeElement.focus();
   }
 
   onTitleInput(event: Event): void {
+    this.editing = true;
     this.broadcastTitle.set((event.target as HTMLInputElement).value);
   }
 
   onCodeInput(event: Event): void {
+    this.editing = true;
     const input = event.target as HTMLInputElement;
     const clean = (text: string) => text.toLowerCase().replace(/[^a-z0-9]/g, '');
     let digits = clean(input.value).slice(0, 8);
@@ -116,24 +135,14 @@ export class HomeComponent {
       return;
     }
 
-    this.creatingBroadcast.set(true);
-    try {
-      const res = await firstValueFrom(
-        this.api.createBroadcast(this.broadcastTitle()),
-      );
-      await this.router.navigate(['/room', res.room.code]);
-    } catch {
-      this.error.set('Could not start broadcast. Please try again.');
-    } finally {
-      this.creatingBroadcast.set(false);
-    }
+    await this.router.navigate(['/room/new'], {state:{title:this.broadcastTitle().trim()}});
   }
 
   joinWithCode(event: Event): void {
     event.preventDefault();
     const normalized = this.roomCode().trim().toLowerCase();
     if (!ROOM_CODE_REGEX.test(normalized)) {
-      this.codeError.set('Enter a valid xxxx-xxxx code.');
+      this.codeError.set('Enter 8 letters or numbers, for example abcd-1234.');
       return;
     }
     this.codeError.set(null);

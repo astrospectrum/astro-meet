@@ -2,18 +2,19 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <title>astro-meet</title>
+  <script>
+    try {
+      if (localStorage.getItem('astro-theme') === 'orbit') document.documentElement.dataset.theme = 'orbit';
+    } catch {}
+  </script>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500&amp;family=Space+Grotesk:wght@400;500;600;700&amp;display=swap" media="print" onload="this.media='all'">
+  <title>Astro Meet</title>
   <base href="/" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link
-    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;600;700&display=swap"
-    rel="stylesheet"
-  />
   <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
-<body class="bg-[#F6F5F1] text-[#0A0C10] antialiased selection:bg-[#0A0C10] selection:text-[#F6F5F1]">
+<body>
   <app-root></app-root>
 </body>
 </html>

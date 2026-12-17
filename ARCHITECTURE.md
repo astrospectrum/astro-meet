@@ -47,7 +47,7 @@ sequenceDiagram
     API->>API: Verify token and audience
     API->>DB: Upsert user and save session hash
     API-->>UI: User and HttpOnly session cookie
-    A->>UI: Start call or Go live
+    A->>UI: Start call or confirm Go live from a local studio preview
     UI->>API: POST /api/rooms/call or /broadcast
     API->>DB: Insert live room with host ID and code
     API-->>UI: Room and connection details
@@ -55,7 +55,7 @@ sequenceDiagram
     UI->>API: POST /api/rooms/abcd-1234/join
     API->>DB: Check live state and host identity
     API-->>UI: Role, signed token, ICE servers, SFU flag, optional URL
-    UI->>A: Ask for camera and microphone
+    UI->>A: Request devices if they were not opened in preview
     UI->>S: Connect to /signal with signed token
     S->>S: Check token and room, admit socket
     S-->>UI: Peer list or SFU setup
@@ -157,12 +157,16 @@ flowchart LR
     D["Chosen screen, tab or window"] --> C["Canvas in host browser"]
     W["Camera"] -->|Position and size| C
     C -->|"captureStream at up to 30 fps"| V["One video track"]
-    V -->|replaceTrack| P["Existing WebRTC sender or SFU producer"]
-    A["Microphone"] -->|Separate audio track| P
+    V -->|Continuous video| P["Existing WebRTC sender or SFU producer"]
+    A["Microphone"] --> X["Web Audio mixer"]
+    Z["Shared sound if available"] --> X
+    X -->|Mixed audio track| P
     P --> R["Viewers see the same composition"]
 ```
 
-The host chooses a surface through the browser's screen picker. The mixer draws the display, then crops and draws the webcam inside the chosen rectangle. The longer output dimension is capped at 1920 pixels. Moving or resizing the camera changes the next frames. Turning the camera off hides the overlay. The display request uses `audio: false`, so the audience continues hearing the microphone and receives no shared-tab sound. Stopping sharing restores the camera track.
+The host chooses a surface through the browser's screen picker. The mixer draws the display, then crops and draws the webcam inside the chosen rectangle. The longer output dimension is capped at 1920 pixels. Moving or resizing the camera changes the next frames. Turning the camera off hides the overlay. The display request asks for shared audio. If available, a Web Audio mixer combines it with the microphone using independent gain controls. Camera mode silences display sound. Starting soon and Be right back silence both channels. The video track remains attached while the canvas changes scenes. Background effects use an on-device MediaPipe mask.
+
+The room's Socket.IO channel carries chat, reactions and counts. The server stamps names and roles from signed claims and checks payloads before relaying. Each client samples its own WebRTC reports for latency, packet loss and bitrate.
 
 ## 6. Presence, moderation and shutdown
 

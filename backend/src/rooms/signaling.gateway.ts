@@ -67,6 +67,7 @@ export class SignalingGateway {
     });
     const roster = () => {
       const all = members();
+      io.to(channel).emit('audience', type === 'call' ? all.length : all.filter(p => !p.data.claims.host).length);
       for (const owner of all.filter(p => p.data.claims.host)) {
         owner.emit('participant-list', all.filter(p => !p.data.claims.host).map(p => ({
           id: p.id, name: p.data.claims.name, muted: !!p.data.muted,
@@ -74,6 +75,25 @@ export class SignalingGateway {
       }
     };
     socket.join(channel);
+    let recent: number[] = [];
+    socket.on('social', payload => {
+      if (!socket.connected || !payload || typeof payload.text !== 'string') return;
+      const text = payload.text.trim();
+      const reaction = payload.kind === 'reaction';
+      if (!text || text.length > 400 || (!reaction && payload.kind !== 'chat')) return;
+      if (reaction && !['❤️','👏','🔥','😂','👍','🎉'].includes(text)) return;
+      const now = Date.now();
+      recent = recent.filter(time => now - time < 4000);
+      if (recent.length >= 6) {
+        socket.emit('social-limit');
+        return;
+      }
+      recent.push(now);
+      io.to(channel).emit('social', {
+        id: socket.id + '-' + now + '-' + recent.length, sender: socket.id,
+        name: claims.name, host, text, kind: payload.kind, time: now,
+      });
+    });
     roster();
     socket.on('disconnect', () => {
       roster();

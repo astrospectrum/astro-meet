@@ -1,3 +1,5 @@
+import { ThemeService } from '../core/theme.service';
+import { OrbitComponent } from '../orbit.component';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -10,7 +12,7 @@ import { firstValueFrom } from 'rxjs';
 import { ApiService } from '../core/api.service';
 import { BroadcastItem } from '../core/models';
 
-import { OrbitComponent } from '../orbit.component';
+
 
 const PAGE_SIZE = 20;
 
@@ -20,10 +22,10 @@ const PAGE_SIZE = 20;
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <main class="wrap desk">
-      <small><i class="dot"></i> Public directory</small>
+
       <div class="between">
-        <h1>On <em>air.</em></h1>
-        <button class="pill outline" (click)="fetchBroadcasts()" [disabled]="loading()">Refresh ↻</button>
+        @if(theme.orbit()){<h1>On <em>air.</em></h1>} @else {<h1>Live broadcasts</h1>}
+        <button class="pill outline" (click)="fetchBroadcasts()" [disabled]="loading()">Refresh</button>
       </div>
       @if(loading()){<div class="empty" role="status">Finding live broadcasts…</div>}
       @else if(error()){<div class="empty" role="alert">{{error()}} Use Refresh to try again.</div>}
@@ -32,14 +34,15 @@ const PAGE_SIZE = 20;
           <a class="listing" [routerLink]="['/room',item.code]">
             <small><i class="dot"></i> Live</small>
             <h2>{{item.title || 'Untitled broadcast'}}</h2>
-            <p>{{item.hostName}}</p><span>↗</span>
+            <p>Hosted by {{item.hostName}}</p><span>Watch</span>
           </a>
         } @empty {
           <section class="empty">
-            <div><h2>{{offset() ? 'End of the list.' : 'Off the air.'}}</h2>
-            <p>{{offset() ? 'Go back to see earlier broadcasts.' : 'No one is live yet. Start the first broadcast.'}}</p>
-            <a class="pill blue" routerLink="/app">Open dashboard ↗</a></div>
-            <astro-orbit/>
+            <div><h2>{{offset() ? 'End of the list.' : 'No live broadcasts'}}</h2>
+            <p>{{offset() ? 'Go back to see earlier broadcasts.' : 'Check back later or start your own.'}}</p>
+            <a class="pill blue" routerLink="/app">Go to home</a></div>
+
+            @if(theme.orbit()){<astro-orbit/>}
           </section>
         }
         @if(offset() || hasMore()){
@@ -51,6 +54,7 @@ const PAGE_SIZE = 20;
   `,
 })
 export class BroadcastsComponent implements OnInit {
+  readonly theme = inject(ThemeService);
   private readonly api = inject(ApiService);
 
   readonly broadcasts = signal<BroadcastItem[]>([]);

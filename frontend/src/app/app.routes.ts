@@ -3,17 +3,14 @@ import { Routes } from '@angular/router';
 export const routes: Routes = [
   {
     path: '',
-    pathMatch: 'full',
-    loadComponent: () =>
-      import('./pages/landing/landing.component').then(
-        (m) => m.LandingComponent,
-      ),
-  },
-  {
-    path: '',
     loadComponent: () =>
       import('./layout/shell.component').then((m) => m.ShellComponent),
     children: [
+      {
+        path: '',
+        pathMatch: 'full',
+        loadComponent: () => import('./pages/home.component').then(m => m.HomeComponent),
+      },
       {
         path: 'app',
         loadComponent: () =>

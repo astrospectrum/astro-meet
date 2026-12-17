@@ -7,11 +7,6 @@ import { OrbitComponent } from '../../orbit.component';
   imports: [RouterLink, OrbitComponent],
   template: `
     <div class="wrap">
-      <header class="bar">
-        <a class="brand" routerLink="/" aria-label="Astro Meet home"><i></i>astro meet</a>
-        <nav><a href="#explore">How it works</a><a routerLink="/broadcasts">Broadcasts</a></nav>
-        <a routerLink="/app" class="pill ink">Open app <span>↗</span></a>
-      </header>
       <main class="hero">
         <section>
           <small><i class="dot"></i> Video calls & live broadcasts</small>
