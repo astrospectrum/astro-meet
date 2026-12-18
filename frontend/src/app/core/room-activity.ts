@@ -20,6 +20,30 @@ export class RoomActivity {
   readonly connected = signal(false);
   readonly panel = signal('');
   readonly unread = signal(0);
+  readonly speakers = signal(new Set<string>());
+  private readonly expiry = new Map<string, ReturnType<typeof setTimeout>>();
+
+  private updateSpeaker(id: string, active: boolean) {
+    clearTimeout(this.expiry.get(id));
+    this.expiry.delete(id);
+    if (active)
+      this.expiry.set(
+        id,
+        setTimeout(() => this.updateSpeaker(id, false), 3000),
+      );
+    if (this.speakers().has(id) === active) return;
+    const next = new Set(this.speakers());
+    if (active) next.add(id);
+    else next.delete(id);
+    this.speakers.set(next);
+  }
+
+  private resetSpeakers() {
+    this.expiry.forEach((timer) => clearTimeout(timer));
+    this.expiry.clear();
+    this.speakers.set(new Set());
+  }
+
   readonly quality = signal('');
   private socket?: Socket;
   private poll?: ReturnType<typeof setInterval>;
@@ -41,11 +65,13 @@ export class RoomActivity {
     this.socket = socket;
     socket.on('connect', () => this.connected.set(true));
     socket.on('disconnect', () => {
+      this.resetSpeakers();
       this.connected.set(false);
       this.audience.set(0);
       this.quality.set('');
       this.history.clear();
     });
+    socket.on('speaker', ({ id, active }) => this.updateSpeaker(id, active));
     socket.on('audience', (n) => this.audience.set(n));
     socket.on('social-limit', () => {
       this.warning.set('Slow down and try again in a moment.');
@@ -123,6 +149,7 @@ export class RoomActivity {
   }
 
   close() {
+    this.resetSpeakers();
     this.socket = undefined;
     clearInterval(this.poll);
     clearTimeout(this.warningTimeout);

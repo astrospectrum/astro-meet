@@ -80,7 +80,8 @@ export class StreamDirective {
         <div class="studio-stage">
         <section class="feeds" [class.multi]="tiles().length > 1">
           @for(tile of tiles(); track tile.id){
-            <article>
+            @let talking = tile.local ? micEnabled() && mixer?.voiceAI?.speaking() : activity.speakers().has(tile.id) && !audioPaused();
+            <article [class.talking]="talking">
               <video #player (play)="playing(player)" (loadedmetadata)="play(player, tile.local)" [appStream]="tile.stream" autoplay playsinline [muted]="tile.local" [class.mirror]="tile.local && mixer?.scene()==='Camera'"></video>
               @if(tile.local && mixer?.scene()==='Camera' && !camEnabled()){<div class="avatar">{{auth.user()?.name?.slice(0,1) || 'Y'}}</div>}
               @if(tile.local && mixer && mixer.overlay() && camEnabled()){
@@ -100,7 +101,7 @@ export class StreamDirective {
                   </div>
                 </div>
               }
-              <span>{{tile.name}}{{tile.muted ? ' · Muted' : ''}}</span>
+              <span>{{tile.name}}{{tile.muted ? ' · Muted' : ''}}@if(talking){<b class="voice-badge">Speaking</b>}</span>
             </article>
           } @empty {<div class="center"><small>Waiting for video…</small></div>}
           <div class="reactions" aria-live="polite">
@@ -126,6 +127,23 @@ export class StreamDirective {
                 <button class="code" [attr.aria-pressed]="mixer.shape()===shape" (click)="mixer.shape.set(shape)">{{shape==='Square'?'Rounded square':shape}}</button>
               }
             </div>
+            }
+            <small>Smart controls</small>
+            <div class="enhancements">
+              <button type="button" role="switch" [attr.aria-checked]="mixer.voiceAI.state()==='On'"
+                [disabled]="mixer.voiceAI.state()==='Loading' || mixer.voiceAI.state()==='Unavailable'"
+                (click)="mixer.voiceAI.set(mixer.voiceAI.state()!=='On')">Noise cancellation</button>
+              @if(mixer.voiceAI.state()==='Unavailable'){<p>AI filter unavailable. Using browser audio.</p>}
+              @if(mixer.voiceAI.state()==='Loading'){<p>Loading microphone filter…</p>}
+              <button type="button" role="switch" [attr.aria-checked]="mixer.cameraAI.framing()"
+                (click)="mixer.cameraAI.framing.set(!mixer.cameraAI.framing())">Auto framing</button>
+              <button type="button" role="switch" [attr.aria-checked]="mixer.cameraAI.lighting()"
+                (click)="mixer.cameraAI.lighting.set(!mixer.cameraAI.lighting())">Auto lighting</button>
+            </div>
+            @if(camEnabled() && (mixer.overlay() || mixer.scene()==='Camera')){
+              <p class="camera-status">@if(mixer.cameraAI.framing()){ {{mixer.cameraAI.status()}} }
+                @if(mixer.cameraAI.lighting()){ {{mixer.cameraAI.correction()>0?'+':''}}{{mixer.cameraAI.correction()}}% brightness adjustment }
+              </p>
             }
             <small>Background</small>
             <div class="choices">
@@ -663,7 +681,9 @@ export class RoomComponent {
         return;
       }
       this.localStream = stream;
-      const mixer = (this.mixer = new ScreenMixer(stream));
+      const mixer = this.mixer = this.zone.runOutsideAngular(()=>new ScreenMixer(stream, active=>{
+        if(version===this.generation && this.socket?.connected) this.socket.emit('speaking',active);
+      }));
       const output = await this.zone.runOutsideAngular(() => mixer.start());
       if (this.generation !== version) return;
       this.outgoing = output;

@@ -1,3 +1,5 @@
+import { VoiceEnhancer } from './voice-enhancer';
+import { CameraEnhancer } from './camera-enhancer';
 import { computed, signal } from '@angular/core';
 
 import { Background } from './background';
@@ -25,7 +27,9 @@ export class ScreenMixer {
   readonly mic = signal(100);
   readonly sound = signal(100);
   readonly overlay = computed(() => this.scene() === 'Combined');
-  private readonly audio = new AudioContext();
+  readonly cameraAI = new CameraEnhancer();
+  readonly voiceAI: VoiceEnhancer;
+  private readonly audio = new AudioContext({ sampleRate: 48000 });
   private readonly destination = this.audio.createMediaStreamDestination();
   private readonly voice = this.audio.createGain();
   private readonly system = this.audio.createGain();
@@ -53,10 +57,14 @@ export class ScreenMixer {
     return { left: x * (1 - w), top: y * (1 - h), w, h };
   });
 
-  constructor(private raw: MediaStream) {
+  constructor(
+    private raw: MediaStream,
+    report: (speaking: boolean) => void,
+  ) {
     this.webcam = raw.getVideoTracks()[0];
     this.camera = source(this.webcam);
-    this.audio.createMediaStreamSource(raw).connect(this.voice).connect(this.destination);
+    this.voice.connect(this.destination);
+    this.voiceAI = new VoiceEnhancer(this.audio, raw, this.voice, report);
     this.system.connect(this.destination);
   }
 
@@ -172,7 +180,7 @@ export class ScreenMixer {
     const [x, y, w, h] = desktop
       ? [box.left * width, box.top * height, box.w * width, box.h * height]
       : [0, 0, width, height];
-    const zoom = Math.max(w / cam.videoWidth, h / cam.videoHeight);
+    const crop = this.cameraAI.crop(cam, w / h);
     ctx.save();
     if (desktop) {
       ctx.beginPath();
@@ -185,17 +193,8 @@ export class ScreenMixer {
       );
       ctx.clip();
     }
-    ctx.drawImage(
-      this.background.frame(cam),
-      (cam.videoWidth - w / zoom) / 2,
-      (cam.videoHeight - h / zoom) / 2,
-      w / zoom,
-      h / zoom,
-      x,
-      y,
-      w,
-      h,
-    );
+    if (crop.gain !== 1) ctx.filter = 'brightness(' + crop.gain + ')';
+    ctx.drawImage(this.background.frame(cam), crop.x, crop.y, crop.width, crop.height, x, y, w, h);
     if (desktop) {
       ctx.strokeStyle = '#ffffffbb';
       ctx.lineWidth = Math.max(3, width / 360);
@@ -271,6 +270,8 @@ export class ScreenMixer {
     this.raw.getTracks().forEach((t) => t.stop());
     this.destination.stream.getTracks().forEach((t) => t.stop());
     this.camera.srcObject = null;
+    this.cameraAI.close();
+    this.voiceAI.close();
     this.background.close();
     void this.audio.close();
   }

@@ -17,7 +17,12 @@
             "browser": "src/main.ts",
             "polyfills": ["zone.js"],
             "tsConfig": "tsconfig.app.json",
-            "assets": [{"glob":"selfie_segmentation*","input":"node_modules/@mediapipe/selfie_segmentation","output":"effects"}],
+            "assets": [
+              {"glob":"selfie_segmentation*","input":"node_modules/@mediapipe/selfie_segmentation","output":"effects"},
+              {"glob":"face_detection*","input":"node_modules/@mediapipe/face_detection","output":"effects/face","ignore":["*full*"]},
+              {"glob":"rnnoise*.wasm","input":"node_modules/@sapphi-red/web-noise-suppressor/dist","output":"effects/audio"},
+              {"glob":"workletProcessor.js","input":"node_modules/@sapphi-red/web-noise-suppressor/dist/rnnoise","output":"effects/audio"}
+            ],
             "styles": ["src/styles.css"]
           },
           "configurations": {

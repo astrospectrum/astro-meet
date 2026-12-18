@@ -51,6 +51,11 @@ async function page(id, path) {
       headers: { 'access-control-allow-origin': base, 'access-control-allow-credentials': 'true' },
     });
   });
+  if (id === 'host' && process.env.TEST_NO_MODELS) {
+    await p.route('**/effects/{audio,face}/**', route => route.abort());
+  } else if (id === 'host' && process.env.TEST_FACE && process.env.TEST_SPEECH) {
+    await require('./enhancements.cjs').install(p);
+  }
   await p.goto(base + path, { waitUntil: 'domcontentloaded' });
   return p;
 }
@@ -98,6 +103,7 @@ async function run() {
     headless: true,
     args: [
       '--use-fake-device-for-media-stream',
+      ...(process.env.TEST_SPEECH ? ['--use-file-for-fake-audio-capture=' + process.env.TEST_SPEECH] : []),
       '--auto-select-tab-capture-source-by-title=AstroTestSlide',
       '--autoplay-policy=no-user-gesture-required',
       '--disable-background-timer-throttling',
@@ -133,6 +139,16 @@ async function run() {
   await viewer.locator('.messages p').getByText('3', { exact: true }).waitFor();
   await host.getByText('Studio', { exact: true }).click();
   console.log('chat, reaction, count pass');
+  if (process.env.TEST_NO_MODELS) {
+    await host.keyboard.press('1');
+    await host.getByText(/AI filter unavailable/).waitFor();
+    await host.getByText(/Face tracking unavailable/).waitFor();
+    await check('fallback camera and microphone', m => m.green > 500 && m.peak > 0.001);
+    return;
+  }
+  if (process.env.TEST_FACE && process.env.TEST_SPEECH) {
+    return require('./enhancements.cjs').check(host, viewer);
+  }
   {
     if (type === 'broadcast') await check('standby', (m) => m.blue > 6000 && m.peak < 0.001);
     await host.keyboard.press('1');
@@ -203,7 +219,7 @@ async function run() {
   await host.keyboard.press('1');
   await click(host, 'Blur');
   await host.waitForFunction(() =>
-    performance.getEntriesByType('resource').some((r) => r.name.includes('tflite')),
+    performance.getEntriesByType('resource').some((r) => r.name.includes('selfie_segmentation') && r.name.includes('tflite')),
   );
   await host.waitForFunction(
     () => !document.querySelector('.studio-dock p[role=status]').innerText,

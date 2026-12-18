@@ -23,6 +23,14 @@ node backend/test/broadcast.cjs
 
 ## Studio and room controls
 
+Open **Studio → Smart controls** in either Simple or Orbit. Each session starts with three switches on.
+
+- **Noise cancellation** runs RNNoise on the microphone. Shared tab sound stays separate. The microphone keeps working with browser audio if the worklet cannot load.
+- **Auto framing** uses MediaPipe face detection to pan and zoom gently. It returns to a wide shot for groups or when no face is visible.
+- **Auto lighting** adjusts camera brightness using the face or center of the image. Both camera effects also apply to the camera overlay while sharing a screen.
+
+The **Speaking** badge follows microphone volume after filtering and mixing in the microphone gain. It ignores shared sound. Loud non-speech sounds can also trigger it. Processing runs in your browser. The app serves the models locally and relays a speaking flag through signaling. No AI API key is needed. Restart the Angular server after installing the new dependencies so it serves the model files.
+
 Opening the studio creates a private local preview. The broadcast appears in the directory only after the host chooses **Go live**. A returning host following an existing live link rejoins that room directly. Calls open directly too.
 
 | Key | Scene | Audio |
@@ -54,12 +62,19 @@ node_modules/.bin/ng serve --host 127.0.0.1 --port 4277
 From another terminal in the repo root run each scenario.
 
 ```sh
+# On macOS, use speech because the noise filter can suppress Chrome's test tone.
+export TEST_SPEECH="$(mktemp -d)/voice.wav"
+say -o "$TEST_SPEECH" --data-format=LEI16@48000 "Testing the studio microphone and video call."
 node backend/test/studio.cjs call
 node backend/test/studio.cjs p2p
 node backend/test/studio.cjs sfu
 ```
 
 These tests isolate identity and room data. They use real Socket.IO, WebRTC, a generated Chrome tab, fake camera and microphone inputs, and an injected audio tone for the second mixer channel. The P2P broadcast test loads the standalone signaling service. The SFU case launches the native mediasoup worker.
+
+For the smart control checks, keep `TEST_SPEECH` set and export `TEST_FACE` with the absolute path to the 512×512 `skimage/data/astronaut.png` sample from scikit-image. Run the same three commands again. The test moves the photo, dims the input, mixes speech with white noise and checks the remote speaker badge through mute, unmute and break.
+
+Run `TEST_NO_MODELS=1 node backend/test/studio.cjs sfu` to verify the viewer still receives audio and video when both model downloads fail.
 
 ## 1. Configure Environment
 

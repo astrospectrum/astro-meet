@@ -75,6 +75,18 @@ export class SignalingGateway {
       }
     };
     socket.join(channel);
+    // Relay only a publisher's own speaking state. Clients expire missed stops.
+    let lastStart = 0;
+    let speaking = false;
+    socket.on('speaking', active => {
+      if (!socket.connected || !claims.canPublish || typeof active !== 'boolean') return;
+      if (active) {
+        if (socket.data.muted || Date.now() - lastStart < 250) return;
+        lastStart = Date.now();
+      } else if (!speaking) return;
+      speaking = active;
+      socket.to(channel).emit('speaker', { id: sfu ? 'host' : socket.id, active });
+    });
     let recent: number[] = [];
     socket.on('social', payload => {
       if (!socket.connected || !payload || typeof payload.text !== 'string') return;
@@ -96,6 +108,7 @@ export class SignalingGateway {
     });
     roster();
     socket.on('disconnect', () => {
+      if (speaking) socket.to(channel).emit('speaker', { id: sfu ? 'host' : socket.id, active: false });
       roster();
       if (!sfu) socket.to(channel).emit('peer-left', { socketId: socket.id });
     });
