@@ -1,3 +1,4 @@
+import { IceServer } from './media';
 import { PublicUser } from '../auth/auth.service';
 import { BroadcastListItem, RoomsRepo } from './rooms.repo';
 export interface PublicRoom {
@@ -12,24 +13,9 @@ export interface PublicRoom {
 export interface JoinRoomResult {
     room: PublicRoom;
     signalingToken: string;
-    signalingUrl?: string;
     host: boolean;
     sfu: boolean;
-    iceServers: Array<{
-        urls: string | string[];
-        username?: string;
-        credential?: string;
-    }>;
-}
-export interface SignalingClaims {
-    room: string;
-    identity: string;
-    name: string;
-    canPublish: boolean;
-    exp: number;
-    sfu: boolean;
-    host: boolean;
-    type: PublicRoom['type'];
+    iceServers: IceServer[];
 }
 export declare class RoomsService {
     private readonly roomsRepo;
@@ -41,6 +27,7 @@ export declare class RoomsService {
         broadcasts: BroadcastListItem[];
     }>;
     joinRoom(codeParam: string, user?: PublicUser): Promise<JoinRoomResult>;
+    private connectionDetails;
     endRoom(codeParam: string, user: PublicUser): Promise<{
         ok: boolean;
     }>;
@@ -60,7 +47,5 @@ export declare class RoomsService {
         changed: boolean;
     }>;
     isLive(code: string): Promise<boolean>;
-    validateSignalingToken(token: unknown): SignalingClaims | null;
     private issueSignalingToken;
-    private iceServers;
 }

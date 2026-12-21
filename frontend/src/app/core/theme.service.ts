@@ -30,7 +30,7 @@ export class ThemeService {
       return;
     }
 
-    // Leave real-time video running and animate only the room controls.
+
     if (document.querySelector('.studio') || !document.startViewTransition) {
       apply();
       if (!document.querySelector('.studio')) {

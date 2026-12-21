@@ -11,7 +11,7 @@ Use Node 22, install both packages as below (including backend dev dependencies)
 1. Open http://localhost:4200/app in Chrome, sign in, choose **Open studio**, and allow camera and microphone. Check your private preview, then select **Go live**.
 2. Copy the full room URL into a private window on the same Mac. Stay signed out there. A second regular tab shares your host session.
 3. Open another private tab with the same URL to test a second viewer. Use headphones to avoid feedback. Click Play with sound if autoplay is blocked.
-4. Check the join response for `sfu: true`. The first broadcast launches the native worker. One Opus and one VP8 producer feed all viewers. Media uses 127.0.0.1, so a phone or remote viewer cannot join this test. No TURN or VPS is required.
+4. Check the join response. With the Cloudflare SFU app credentials configured, broadcasts use Cloudflare (sfu true). Otherwise they use P2P. See [Cloudflare setup](backend/README.md).
 
 For a synthetic two-viewer test without Google, Neon or a camera, run from the root:
 
@@ -70,7 +70,7 @@ node backend/test/studio.cjs p2p
 node backend/test/studio.cjs sfu
 ```
 
-These tests isolate identity and room data. They use real Socket.IO, WebRTC, a generated Chrome tab, fake camera and microphone inputs, and an injected audio tone for the second mixer channel. The P2P broadcast test loads the standalone signaling service. The SFU case launches the native mediasoup worker.
+These tests isolate identity and room data. They use real Socket.IO, WebRTC, a generated Chrome tab, fake camera and microphone inputs, and an injected audio tone for the second mixer channel. The P2P broadcast test loads the standalone signaling service. The sfu scenario requires configured Cloudflare credentials and can generate billable traffic.
 
 For the smart control checks, keep `TEST_SPEECH` set and export `TEST_FACE` with the absolute path to the 512×512 `skimage/data/astronaut.png` sample from scikit-image. Run the same three commands again. The test moves the photo, dims the input, mixes speech with white noise and checks the remote speaker badge through mute, unmute and break.
 
@@ -93,14 +93,8 @@ cp backend/.env.example backend/.env
 
 Edit `backend/.env` with your Neon `DATABASE_URL`, `GOOGLE_CLIENT_ID`, `FRONTEND_URL`, and a random `SIGNALING_SECRET` of at least 32 characters. LiveKit is not used.
 
-For temporary TURN credentials, configure coturn with `use-auth-secret`, a realm matching your relay domain, and `static-auth-secret` set to a separate random secret. On the API set the same secret as `TURN_SHARED_SECRET`. Never put the shared secret in the frontend. Replace the example domain and include the TLS URL only if your relay has a valid certificate.
+See [Cloudflare setup](backend/README.md) for SFU and TURN credentials.
 
-```bash
-TURN_SHARED_SECRET=<same-secret-as-coturn>
-ICE_SERVERS_JSON='[{"urls":"stun:turn.example.com:3478"},{"urls":["turn:turn.example.com:3478?transport=udp","turns:turn.example.com:5349?transport=tcp"]}]'
-```
-
-The API signs one-hour credentials for each join. The client refreshes connection settings every 45 minutes. Without the secret, existing static ICE configurations pass through unchanged. Without ICE configuration the app uses public STUN only.
 
 Set `GOOGLE_CLIENT_ID` in `frontend/.env`. The frontend generates its configuration from this file or environment variables at startup and build time. Set `API_URL` only to override the default.
 
@@ -136,7 +130,7 @@ npm start
    - `DATABASE_URL`
    - `GOOGLE_CLIENT_ID`
    - `SIGNALING_SECRET` (32+ random characters)
-   - `ICE_SERVERS_JSON` (your STUN/TURN configuration)
+   - Cloudflare SFU and TURN credentials as listed in [the backend guide](backend/README.md)
    - `FRONTEND_URL` (your Vercel URL, e.g. `https://your-app.vercel.app`)
    - `NODE_ENV=production`
 3. On Vercel, the included `signal` service exports a dedicated Node HTTP server for Socket.IO upgrades. Enable Fluid Compute in Project Settings → Functions for older projects, then redeploy. Serve the Angular app from the same origin or set `FRONTEND_URL` precisely.
@@ -149,14 +143,7 @@ A broadcast expires 30 seconds after the last host heartbeat. The signaling serv
 
 Private calls use WebRTC mesh with a four-connection limit including the host. The host can mute a microphone (the participant can unmute), remove a connection, leave, or end the call for everyone. Removal allows a fresh join. In broadcasts the viewers only receive media, so hosts can pause or restore audio for individual viewers. Screen sharing replaces camera video and keeps the microphone. It requires localhost or HTTPS and browser capture support.
 
-Local broadcasts use mediasoup. WebRTC encrypts each leg between browser and SFU. On Vercel alone the default broadcast path sends a separate stream from the host to each viewer. Membership, limits and moderation are per signaling process. Use a single persistent server for consistent room state.
-
-### Dedicated media server
-
-1. Install the backend on one Node 22 server with `npm ci --include=dev` in the backend directory. Keep mediasoup installed at runtime. Set the same database, signaling secret, Google client ID and frontend origin as the API. Leave `VERCEL` and `SIGNALING_URL` unset on this server.
-2. Set `NODE_ENV=production` and `SFU_ANNOUNCED_ADDRESS` to its reachable public IP. Allow UDP and TCP ports 40000–40999 directly to that machine. Run `npm run build` and `npm start` inside backend.
-3. Proxy HTTPS and WebSocket upgrades for `/signal/` to that backend. If using the Vercel API, set `SIGNALING_URL=https://media.example.com` on the API using your real media origin without a path. Redeploy the API and frontend together. This routes both calls and broadcasts through that signaling process and enables SFU broadcasts. If hosting the API alongside signaling instead, proxy `/api/` to it too and leave `SIGNALING_URL` unset.
-4. Verify a broadcast join returns `sfu: true` and the expected signaling origin. TURN is a separate relay for restrictive networks.
+Cloudflare Realtime distributes broadcasts when enabled. No dedicated media host is required. A TURN relay is optional for restrictive networks.
 
 ## Starting the local services separately
 

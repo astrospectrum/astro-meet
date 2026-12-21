@@ -13,7 +13,6 @@ const throttler_1 = require("@nestjs/throttler");
 const auth_module_1 = require("./auth/auth.module");
 const db_1 = require("./db/db");
 const rooms_module_1 = require("./rooms/rooms.module");
-const users_module_1 = require("./users/users.module");
 let AppModule = class AppModule {
 };
 exports.AppModule = AppModule;
@@ -27,7 +26,6 @@ exports.AppModule = AppModule = __decorate([
                 },
             ]),
             db_1.DbModule,
-            users_module_1.UsersModule,
             auth_module_1.AuthModule,
             rooms_module_1.RoomsModule,
         ],

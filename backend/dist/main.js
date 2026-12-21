@@ -5,28 +5,18 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.createApp = createApp;
 exports.default = handler;
-if (!process.env.VERCEL) {
-    try {
-        const dotenvModule = 'dotenv';
-        require(dotenvModule).config();
-    }
-    catch {
-    }
-}
+const dotenv_1 = require("dotenv");
 const core_1 = require("@nestjs/core");
 const cookie_parser_1 = __importDefault(require("cookie-parser"));
 const helmet_1 = __importDefault(require("helmet"));
 const app_module_1 = require("./app.module");
 const signaling_gateway_1 = require("./rooms/signaling.gateway");
-const REQUIRED_ENV_VARS = [
-    'DATABASE_URL',
-    'GOOGLE_CLIENT_ID',
-    'SIGNALING_SECRET',
-    'FRONTEND_URL',
-];
+if (!process.env.VERCEL)
+    (0, dotenv_1.config)();
+const REQUIRED_ENV_VARS = ['DATABASE_URL', 'GOOGLE_CLIENT_ID', 'SIGNALING_SECRET', 'FRONTEND_URL'];
 function validateEnv() {
     for (const key of REQUIRED_ENV_VARS) {
-        if (!process.env[key] || !process.env[key].trim()) {
+        if (!process.env[key]?.trim()) {
             throw new Error(`Missing required environment variable: ${key}`);
         }
     }
@@ -42,16 +32,11 @@ function validateEnv() {
 }
 async function createApp() {
     const { frontendOrigin, port } = validateEnv();
-    const app = await core_1.NestFactory.create(app_module_1.AppModule, {
-        rawBody: true,
-    });
+    const app = await core_1.NestFactory.create(app_module_1.AppModule);
     app.setGlobalPrefix('api');
     if (process.env.NODE_ENV === 'production' || process.env.VERCEL) {
         app.set('trust proxy', 1);
     }
-    app.useBodyParser('json', {
-        type: ['application/json', 'application/webhook+json'],
-    });
     app.use((0, helmet_1.default)());
     app.use((0, cookie_parser_1.default)());
     app.enableCors({
@@ -62,34 +47,29 @@ async function createApp() {
         app.get(signaling_gateway_1.SignalingGateway).attach(app.getHttpServer(), frontendOrigin);
     }
     app.use((req, res, next) => {
-        const path = req.path.replace(/\/+$/, '');
-        const isStateChanging = req.method === 'POST' ||
-            req.method === 'PUT' ||
-            req.method === 'PATCH' ||
-            req.method === 'DELETE';
-        if (isStateChanging) {
-            const originHeader = req.headers.origin;
-            const normalizedOrigin = typeof originHeader === 'string'
-                ? originHeader.replace(/\/+$/, '')
-                : '';
-            if (!normalizedOrigin || normalizedOrigin !== frontendOrigin) {
-                res.status(403).json({ message: 'Forbidden origin' });
-                return;
-            }
+        const writes = ['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method);
+        if (writes && req.headers.origin?.replace(/\/+$/, '') !== frontendOrigin) {
+            res.status(403).json({ message: 'Forbidden origin' });
+            return;
         }
         next();
     });
     return { app, port };
 }
-let cachedHandler = null;
+let initialization;
+async function initializeHandler() {
+    const { app } = await createApp();
+    await app.init();
+    return app.getHttpAdapter().getInstance();
+}
 async function handler(req, res) {
     try {
-        if (!cachedHandler) {
-            const { app } = await createApp();
-            await app.init();
-            cachedHandler = app.getHttpAdapter().getInstance();
-        }
-        cachedHandler(req, res);
+        initialization ??= initializeHandler().catch((error) => {
+            initialization = undefined;
+            throw error;
+        });
+        const handle = await initialization;
+        handle(req, res);
     }
     catch (err) {
         console.error('Handler failed:', err);

@@ -1,5 +1,5 @@
 import { OnModuleDestroy } from '@nestjs/common';
-import { Generated, Insertable, Kysely, Selectable, Updateable } from 'kysely';
+import { Generated, Kysely, Selectable } from 'kysely';
 export interface UsersTable {
     id: Generated<string>;
     google_id: string;
@@ -32,14 +32,7 @@ export interface Database {
     rooms: RoomsTable;
 }
 export type UserRecord = Selectable<UsersTable>;
-export type NewUserRecord = Insertable<UsersTable>;
-export type UserUpdate = Updateable<UsersTable>;
-export type SessionRecord = Selectable<SessionsTable>;
-export type NewSessionRecord = Insertable<SessionsTable>;
-export type SessionUpdate = Updateable<SessionsTable>;
 export type RoomRecord = Selectable<RoomsTable>;
-export type NewRoomRecord = Insertable<RoomsTable>;
-export type RoomUpdate = Updateable<RoomsTable>;
 export declare const KYSELY_DB: unique symbol;
 export declare function createKysely(): Kysely<Database>;
 export declare class DbModule implements OnModuleDestroy {

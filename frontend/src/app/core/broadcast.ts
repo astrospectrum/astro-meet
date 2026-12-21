@@ -1,132 +1,137 @@
-import { Device, types } from 'mediasoup-client';
 import type { Socket } from 'socket.io-client';
 
-interface Open {
-  caps: types.RtpCapabilities;
-  options: types.TransportOptions;
-  sources: string[];
+// Cloudflare's HTTP API exchanges complete descriptions instead of trickled candidates.
+async function localDescription(pc: RTCPeerConnection, description: RTCSessionDescriptionInit) {
+  await pc.setLocalDescription(description);
+  if (pc.iceGatheringState !== 'complete')
+    await new Promise<void>((resolve) => {
+      const done = () => {
+        clearTimeout(timer);
+        pc.removeEventListener('icegatheringstatechange', check);
+        resolve();
+      };
+      const check = () => {
+        if (pc.iceGatheringState === 'complete') done();
+      };
+      const timer = setTimeout(done, 3000);
+      pc.addEventListener('icegatheringstatechange', check);
+      check();
+    });
+  return pc.localDescription!;
 }
 
-export function broadcast(socket: Socket, stream: MediaStream | null,
-  show: (media: MediaStream | null) => void, status: (message: string | null) => void,
-  state: (label: string) => void = () => {}, iceServers: RTCIceServer[] = []) {
-  let video: types.Producer | undefined;
+export function broadcast(
+  socket: Socket,
+  stream: MediaStream | null,
+  show: (media: MediaStream | null) => void,
+  status: (message: string | null) => void,
+  state: (label: string) => void = () => {},
+  iceServers: RTCIceServer[] = [],
+) {
+  let current: RTCPeerConnection | undefined;
   let desired = stream?.getVideoTracks()[0];
-  let current: types.Transport | undefined;
-  let cleanup = () => {};
-  socket.on('connect', () => {
-    const device = new Device();
-    let active = true;
-    let transport: types.Transport | undefined;
-    let wanted: string[] | undefined;
-    const consumers = new Map<string, types.Consumer>();
-    const fail = () => {
-      if (active) status('Broadcast connection failed. Rejoin the room to retry.');
-    };
-    status(null);
-    state(stream ? 'Starting broadcast…' : 'Waiting for host');
-    async function rpc<T>(action: string, fields = {}): Promise<T> {
-      if (!active) throw Error('Disconnected');
-      const result = await socket.timeout(15000).emitWithAck('sfu', { action, ...fields });
-      if (!active || result.error) throw Error(result.error || 'Disconnected');
+  let video: RTCRtpSender | undefined;
+  let generation = 0;
+  let pending = Promise.resolve();
+  function cleanup() {
+    generation++;
+    current?.close();
+    current = undefined;
+    video = undefined;
+    show(null);
+  }
+  async function negotiate() {
+    const pc = (current = new RTCPeerConnection({ iceServers, bundlePolicy: 'max-bundle' }));
+    const rpc = async (action: string, fields = {}) => {
+      if (pc !== current) throw Error();
+      const result = await socket.timeout(24000).emitWithAck('sfu', { action, ...fields });
+      if (pc !== current || !result?.value) throw Error();
       return result.value;
-    }
-
-    const update = () => {
-      const tracks = [...consumers.values()].map(c => c.track);
-      if (!tracks.length) state('Waiting for host');
-      else if (transport?.connectionState === 'connected') state('Watching live');
-      show(tracks.length ? new MediaStream(tracks) : null);
     };
-    async function reconcile() {
-      if (!transport || stream || !wanted) return;
-      for (const [id, c] of consumers) {
-        if (!wanted.includes(id)) {
-          c.close();
-          consumers.delete(id);
-          update();
-        }
-      }
-      for (const producerId of wanted) {
-        if (consumers.has(producerId)) continue;
-        const options = await rpc<types.ConsumerOptions>('subscribe',
-          { producerId, caps: device.rtpCapabilities });
-        const c = await transport.consume(options);
-        if (!active || !wanted.includes(producerId)) { c.close(); continue; }
-        consumers.set(producerId, c);
-        update();
-        await rpc('resume', { producerId });
-      }
-    }
-    let pending = Promise.resolve();
-    function sources(ids: string[]) {
-      wanted = ids;
-      pending = pending.then(reconcile).catch(fail);
-    }
-    socket.on('sources', sources);
-    cleanup = () => {
-      active = false;
-      video = undefined;
-      socket.off('sources', sources);
-      current = undefined;
-      transport?.close();
-      show(null);
+    const fail = () => {
+      if (current === pc) status('Cloudflare broadcast connection failed. Rejoin to retry.');
     };
-
-    async function start() {
-      const result = await rpc<Open>('open');
-      await device.load({ routerRtpCapabilities: result.caps });
-      if (!active) return;
-      result.options.iceServers = iceServers;
-      transport = stream ? device.createSendTransport(result.options) : device.createRecvTransport(result.options);
-      current = transport;
-      transport.on('connect', ({dtlsParameters}, done, reject) => {
-        rpc('connect', {dtlsParameters}).then(() => done(), reject);
-      });
-      transport.on('connectionstatechange', phase => {
-        if (!active) return;
-        if (phase === 'failed') fail();
-        state(phase === 'connected' ? (stream ? 'Live' : 'Watching live') : phase === 'disconnected' ? 'Reconnecting media…' : 'Media ' + phase);
-      });
-      if (!stream) { sources(wanted ?? result.sources); return; }
-      transport.on('produce', ({kind, rtpParameters}, done, reject) => {
-        rpc<{id: string}>('publish', {kind, rtpParameters}).then(done, reject);
-      });
-      for (const track of stream.getTracks()) {
-        const producer = await transport.produce({ track: track.kind === 'video' ? desired! : track, stopTracks: false,
-          encodings: track.kind === 'video' ? [{maxBitrate: 2500000}] : undefined });
-        if (active && track.kind === "video") {
-          video = producer;
-          if (desired && desired !== producer.track) await producer.replaceTrack({track: desired});
-        }
+    pc.onconnectionstatechange = () => {
+      if (current !== pc) return;
+      if (pc.connectionState === 'failed') fail();
+      if (pc.connectionState === 'disconnected') state('Reconnecting media…');
+      if (pc.connectionState === 'connected') {
+        status(null);
+        state(stream ? 'Live' : 'Watching live');
       }
+    };
+    try {
+      if (stream) {
+        const senders = stream.getTracks().map((track) => {
+          const transceiver = pc.addTransceiver(track.kind === 'video' ? (desired ?? track) : track, {
+            direction: 'sendonly',
+            sendEncodings: track.kind === 'video' ? [{ maxBitrate: 2500000 }] : undefined,
+          });
+          if (track.kind === 'video') video = transceiver.sender;
+          return transceiver;
+        });
+        const description = await localDescription(pc, await pc.createOffer());
+        const tracks = senders.map((t) => ({ kind: t.sender.track!.kind, mid: t.mid }));
+        const answer = await rpc('publish', { description, tracks });
+        let announced = false;
+        const announce = () => {
+          if (!announced && pc.connectionState === 'connected') {
+            announced = true;
+            void rpc('ready').catch(fail);
+          }
+        };
+        pc.addEventListener('connectionstatechange', announce);
+        await pc.setRemoteDescription(answer);
+        announce();
+      } else {
+        const media = new MediaStream();
+        pc.ontrack = ({ track }) => {
+          if (current !== pc) return;
+          media.addTrack(track);
+          show(media);
+        };
+        await pc.setRemoteDescription(await rpc('subscribe'));
+        const description = await localDescription(pc, await pc.createAnswer());
+        await rpc('answer', { description });
+      }
+    } catch {
+      fail();
     }
-    void start().catch(fail);
-  });
+  }
+  function start(available: boolean) {
+    cleanup();
+    status(null);
+    state(stream ? 'Starting broadcast…' : available ? 'Connecting…' : 'Waiting for host');
+    const version = generation;
+    if (available)
+      pending = pending.then(async () => {
+        if (version === generation) await negotiate();
+      });
+  }
+  socket.on('connect', () => start(!!stream));
+  if (!stream) socket.on('sources', start);
   socket.on('disconnect', () => {
     cleanup();
     status('Broadcast disconnected. Waiting for reconnection…');
   });
-  socket.on('sfu-error', message => {
-    socket.off('disconnect');
-    cleanup();
-    status(message);
-  });
-  socket.on('connect_error', fail => status('Signaling failed: ' + fail.message));
+  socket.on('connect_error', (error) => status('Signaling failed: ' + error.message));
   socket.connect();
-  const stop = () => {
-    socket.removeAllListeners();
-    cleanup();
-    socket.disconnect();
-  };
-  return Object.assign(stop, {
-    stats: () => current?.getStats(),
-    async refreshIce(servers: RTCIceServer[]) {
-      await current?.updateIceServers({iceServers: servers});
+  return Object.assign(
+    () => {
+      socket.removeAllListeners();
+      cleanup();
+      socket.disconnect();
     },
-    async replaceVideo(track: MediaStreamTrack) {
-      desired = track;
-      if (video) await video.replaceTrack({track});
+    {
+      stats: () => current?.getStats(),
+      async refreshIce(servers: RTCIceServer[]) {
+        iceServers = servers;
+        if (current) current.setConfiguration({ ...current.getConfiguration(), iceServers });
+      },
+      async replaceVideo(track: MediaStreamTrack) {
+        desired = track;
+        await video?.replaceTrack(track);
+      },
     },
-  });
+  );
 }

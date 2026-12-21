@@ -1,4 +1,3 @@
-import { UsersRepo } from '../users/users.repo';
 import { AuthRepo } from './auth.repo';
 export interface PublicUser {
     id: string;
@@ -7,11 +6,10 @@ export interface PublicUser {
     avatarUrl: string | null;
 }
 export declare class AuthService {
-    private readonly usersRepo;
     private readonly authRepo;
     private readonly googleClientId;
     private readonly oauthClient;
-    constructor(usersRepo: UsersRepo, authRepo: AuthRepo);
+    constructor(authRepo: AuthRepo);
     verifyGoogleAndCreateSession(idToken: unknown): Promise<{
         user: PublicUser;
         rawToken: string;

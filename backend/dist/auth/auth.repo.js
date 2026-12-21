@@ -21,12 +21,20 @@ let AuthRepo = class AuthRepo {
     constructor(db) {
         this.db = db;
     }
-    async createSession(input) {
+    async upsertGoogleUser(input) {
         return this.db
-            .insertInto('sessions')
+            .insertInto('users')
             .values(input)
+            .onConflict((oc) => oc.column('google_id').doUpdateSet({
+            email: input.email,
+            name: input.name,
+            avatar_url: input.avatar_url,
+        }))
             .returningAll()
             .executeTakeFirstOrThrow();
+    }
+    async createSession(input) {
+        await this.db.insertInto('sessions').values(input).execute();
     }
     async findUserByValidTokenHash(token_hash) {
         return this.db
@@ -45,10 +53,7 @@ let AuthRepo = class AuthRepo {
             .executeTakeFirst();
     }
     async deleteByTokenHash(token_hash) {
-        await this.db
-            .deleteFrom('sessions')
-            .where('token_hash', '=', token_hash)
-            .execute();
+        await this.db.deleteFrom('sessions').where('token_hash', '=', token_hash).execute();
     }
     async pruneExpiredForUser(user_id) {
         await this.db

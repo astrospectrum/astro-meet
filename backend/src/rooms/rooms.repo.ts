@@ -33,7 +33,7 @@ export class RoomsRepo {
   async createRoom(input: CreateRoomInput): Promise<RoomRecord> {
     return this.db
       .insertInto('rooms')
-      .values({...input, call_expires_at: sql<Date>`now() + interval '30 seconds'`})
+      .values({ ...input, call_expires_at: sql<Date>`now() + interval '30 seconds'` })
       .returningAll()
       .executeTakeFirstOrThrow();
   }
@@ -87,14 +87,18 @@ export class RoomsRepo {
     return result.numAffectedRows === 1n;
   }
 
-  async listLiveBroadcasts(
-    limit: number,
-    offset: number,
-  ): Promise<BroadcastListItem[]> {
-    // Finalize abandoned rows even after a restart or a missed disconnect.
-    await sql`update rooms set is_live = false where type = 'broadcast'
-      and is_live and ${broadcastDeadline} <= now()`.execute(this.db);
+  async listLiveBroadcasts(limit: number, offset: number): Promise<BroadcastListItem[]> {
+    // One database round trip. Both operations see the same snapshot, so the
+    // SELECT still filters deadlines even when cleanup handles an expired row.
     return this.db
+      .with('expired', (db) =>
+        db
+          .updateTable('rooms')
+          .set({ is_live: false })
+          .where('type', '=', 'broadcast')
+          .where('is_live', '=', true)
+          .where(sql<boolean>`${broadcastDeadline} <= now()`),
+      )
       .selectFrom('rooms')
       .innerJoin('users', 'users.id', 'rooms.host_id')
       .select([

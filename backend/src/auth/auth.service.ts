@@ -1,12 +1,7 @@
 import * as crypto from 'node:crypto';
-import {
-  BadRequestException,
-  Injectable,
-  UnauthorizedException,
-} from '@nestjs/common';
+import { BadRequestException, Injectable, UnauthorizedException } from '@nestjs/common';
 import { OAuth2Client } from 'google-auth-library';
 import { UserRecord } from '../db/db';
-import { UsersRepo } from '../users/users.repo';
 import { AuthRepo } from './auth.repo';
 
 export interface PublicUser {
@@ -23,10 +18,7 @@ export class AuthService {
   private readonly googleClientId: string;
   private readonly oauthClient: OAuth2Client;
 
-  constructor(
-    private readonly usersRepo: UsersRepo,
-    private readonly authRepo: AuthRepo,
-  ) {
+  constructor(private readonly authRepo: AuthRepo) {
     const clientId = process.env.GOOGLE_CLIENT_ID;
     if (!clientId) {
       throw new Error('GOOGLE_CLIENT_ID environment variable is required');
@@ -59,7 +51,7 @@ export class AuthService {
       throw new UnauthorizedException('Google account verification failed');
     }
 
-    const userRecord = await this.usersRepo.upsertGoogleUser({
+    const userRecord = await this.authRepo.upsertGoogleUser({
       google_id: payload.sub,
       email: payload.email,
       name: payload.name?.trim() || payload.email,

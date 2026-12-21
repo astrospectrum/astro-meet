@@ -4,11 +4,15 @@ const { SignalingGateway } = require('../dist/rooms/signaling.gateway');
 const { RoomsService } = require('../dist/rooms/rooms.service');
 const base = process.env.TEST_URL || 'http://127.0.0.1:4277';
 process.env.SIGNALING_SECRET = require('node:crypto').randomBytes(32).toString('hex');
-delete process.env.SIGNALING_URL;
 delete process.env.VERCEL;
-delete process.env.SFU_ANNOUNCED_ADDRESS;
-delete process.env.ICE_SERVERS_JSON;
 const mode = process.argv[2] || 'sfu';
+if (mode === 'sfu') {
+  require('dotenv').config({path:require('node:path').join(__dirname,'../.env')});
+  assert(process.env.CLOUDFLARE_SFU_APP_ID && process.env.CLOUDFLARE_SFU_API_TOKEN, 'SFU credentials required');
+} else {
+  delete process.env.CLOUDFLARE_SFU_APP_ID;
+  delete process.env.CLOUDFLARE_SFU_API_TOKEN;
+}
 const type = mode === 'call' ? 'call' : 'broadcast';
 process.env.NODE_ENV = mode === 'p2p' ? 'production' : 'development';
 const rooms = new RoomsService({

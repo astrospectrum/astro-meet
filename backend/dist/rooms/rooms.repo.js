@@ -77,9 +77,13 @@ let RoomsRepo = class RoomsRepo {
         return result.numAffectedRows === 1n;
     }
     async listLiveBroadcasts(limit, offset) {
-        await (0, kysely_1.sql) `update rooms set is_live = false where type = 'broadcast'
-      and is_live and ${broadcastDeadline} <= now()`.execute(this.db);
         return this.db
+            .with('expired', (db) => db
+            .updateTable('rooms')
+            .set({ is_live: false })
+            .where('type', '=', 'broadcast')
+            .where('is_live', '=', true)
+            .where((0, kysely_1.sql) `${broadcastDeadline} <= now()`))
             .selectFrom('rooms')
             .innerJoin('users', 'users.id', 'rooms.host_id')
             .select([

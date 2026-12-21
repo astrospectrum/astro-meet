@@ -1,12 +1,5 @@
 import { Global, Inject, Module, OnModuleDestroy } from '@nestjs/common';
-import {
-  Generated,
-  Insertable,
-  Kysely,
-  PostgresDialect,
-  Selectable,
-  Updateable,
-} from 'kysely';
+import { Generated, Kysely, PostgresDialect, Selectable } from 'kysely';
 import { Pool } from 'pg';
 
 export interface UsersTable {
@@ -45,16 +38,8 @@ export interface Database {
 }
 
 export type UserRecord = Selectable<UsersTable>;
-export type NewUserRecord = Insertable<UsersTable>;
-export type UserUpdate = Updateable<UsersTable>;
-
-export type SessionRecord = Selectable<SessionsTable>;
-export type NewSessionRecord = Insertable<SessionsTable>;
-export type SessionUpdate = Updateable<SessionsTable>;
 
 export type RoomRecord = Selectable<RoomsTable>;
-export type NewRoomRecord = Insertable<RoomsTable>;
-export type RoomUpdate = Updateable<RoomsTable>;
 
 export const KYSELY_DB = Symbol('KYSELY_DB');
 

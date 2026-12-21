@@ -1,3 +1,4 @@
+import { IceServer, iceServers, useSfu } from './media';
 import * as crypto from 'node:crypto';
 import {
   BadRequestException,
@@ -7,7 +8,7 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { PublicUser } from '../auth/auth.service';
-import { BroadcastListItem, RoomsRepo } from './rooms.repo';
+import { BroadcastListItem, LiveRoomWithHost, RoomsRepo } from './rooms.repo';
 
 export interface PublicRoom {
   code: string;
@@ -22,13 +23,12 @@ export interface PublicRoom {
 export interface JoinRoomResult {
   room: PublicRoom;
   signalingToken: string;
-  signalingUrl?: string;
   host: boolean;
   sfu: boolean;
-  iceServers: Array<{ urls: string | string[]; username?: string; credential?: string }>;
+  iceServers: IceServer[];
 }
 
-export interface SignalingClaims {
+interface SignalingClaims {
   room: string;
   identity: string;
   name: string;
@@ -37,11 +37,6 @@ export interface SignalingClaims {
   sfu: boolean;
   host: boolean;
   type: PublicRoom['type'];
-}
-
-function useSfu(type: string) {
-  return type === 'broadcast' && (!!process.env.SIGNALING_URL ||
-    (!process.env.VERCEL && (process.env.NODE_ENV !== 'production' || !!process.env.SFU_ANNOUNCED_ADDRESS)));
 }
 
 const ROOM_CODE_REGEX = /^[a-z0-9]{4}-[a-z0-9]{4}$/;
@@ -61,48 +56,13 @@ export class RoomsService {
   async createCall(user: PublicUser): Promise<JoinRoomResult> {
     const room = await this.createWithRetry(null, 'call', user.id);
     this.scheduleExpiry(room.code);
-    const signalingToken = this.issueSignalingToken(room.code, user.id, user.name, true, room.type, true);
-    return {
-      room: {
-        code: room.code,
-        title: room.title,
-        type: room.type,
-        hostId: room.host_id,
-        hostName: user.name,
-        isLive: room.is_live,
-        createdAt: room.created_at,
-      },
-      signalingToken,
-      signalingUrl: process.env.SIGNALING_URL || undefined,
-      host: user?.id === room.host_id,
-      sfu: useSfu(room.type),
-      iceServers: this.iceServers(),
-    };
+    return this.connectionDetails({ ...room, host_name: user.name }, user);
   }
 
-  async createBroadcast(
-    user: PublicUser,
-    rawTitle: unknown,
-  ): Promise<JoinRoomResult> {
+  async createBroadcast(user: PublicUser, rawTitle: unknown): Promise<JoinRoomResult> {
     const title = this.sanitizeTitle(rawTitle);
     const room = await this.createWithRetry(title, 'broadcast', user.id);
-    const signalingToken = this.issueSignalingToken(room.code, user.id, user.name, true, room.type, true);
-    return {
-      room: {
-        code: room.code,
-        title: room.title,
-        type: room.type,
-        hostId: room.host_id,
-        hostName: user.name,
-        isLive: room.is_live,
-        createdAt: room.created_at,
-      },
-      signalingToken,
-      signalingUrl: process.env.SIGNALING_URL || undefined,
-      host: user?.id === room.host_id,
-      sfu: useSfu(room.type),
-      iceServers: this.iceServers(),
-    };
+    return this.connectionDetails({ ...room, host_name: user.name }, user);
   }
 
   async listBroadcasts(
@@ -110,14 +70,10 @@ export class RoomsService {
     offsetParam?: string,
   ): Promise<{ broadcasts: BroadcastListItem[] }> {
     const parsedLimit = limitParam !== undefined ? Number(limitParam) : 20;
-    const limit = Number.isFinite(parsedLimit)
-      ? Math.min(50, Math.max(1, Math.trunc(parsedLimit)))
-      : 20;
+    const limit = Number.isFinite(parsedLimit) ? Math.min(50, Math.max(1, Math.trunc(parsedLimit))) : 20;
 
     const parsedOffset = offsetParam !== undefined ? Number(offsetParam) : 0;
-    const offset = Number.isFinite(parsedOffset)
-      ? Math.max(0, Math.trunc(parsedOffset))
-      : 0;
+    const offset = Number.isFinite(parsedOffset) ? Math.max(0, Math.trunc(parsedOffset)) : 0;
 
     const broadcasts = await this.roomsRepo.listLiveBroadcasts(limit, offset);
     return { broadcasts };
@@ -134,21 +90,24 @@ export class RoomsService {
       throw new UnauthorizedException('Sign in required to join this call');
     }
 
-    const canPublish =
-      room.type === 'call' ? true : user?.id === room.host_id;
-    const identity = user
-      ? user.id
-      : `guest-${crypto.randomBytes(8).toString('hex')}`;
-    const displayName = user ? user.name : 'Guest';
+    return this.connectionDetails(room, user);
+  }
 
-    const signalingToken = this.issueSignalingToken(
-      room.code,
-      identity,
-      displayName,
-      canPublish,
-      room.type,
-      user?.id === room.host_id,
-    );
+  // Create and join must agree on the role and media mode in both the
+  // browser response and the signed claims checked by the signaling server.
+  private async connectionDetails(room: LiveRoomWithHost, user?: PublicUser): Promise<JoinRoomResult> {
+    const host = user?.id === room.host_id;
+    const sfu = useSfu(room.type);
+    const signalingToken = this.issueSignalingToken({
+      room: room.code,
+      type: room.type,
+      identity: user?.id ?? `guest-${crypto.randomBytes(8).toString('hex')}`,
+      name: user?.name ?? 'Guest',
+      host,
+      canPublish: room.type === 'call' || host,
+      sfu,
+      exp: Date.now() + 2 * 60 * 60 * 1000,
+    });
 
     return {
       room: {
@@ -161,10 +120,9 @@ export class RoomsService {
         createdAt: room.created_at,
       },
       signalingToken,
-      signalingUrl: process.env.SIGNALING_URL || undefined,
-      host: user?.id === room.host_id,
-      sfu: useSfu(room.type),
-      iceServers: this.iceServers(),
+      host,
+      sfu,
+      iceServers: await iceServers(),
     };
   }
 
@@ -182,11 +140,7 @@ export class RoomsService {
     return { ok: true };
   }
 
-  private async createWithRetry(
-    title: string | null,
-    type: 'call' | 'broadcast',
-    hostId: string,
-  ) {
+  private async createWithRetry(title: string | null, type: 'call' | 'broadcast', hostId: string) {
     for (let attempt = 0; attempt < 3; attempt++) {
       const code = this.generateRoomCode();
       try {
@@ -210,19 +164,11 @@ export class RoomsService {
   }
 
   private generateRoomCode(): string {
-    const chars: string[] = [];
-    while (chars.length < 8) {
-      const bytes = crypto.randomBytes(16);
-      for (const byte of bytes) {
-        if (byte < 252) {
-          chars.push(ROOM_CODE_ALPHABET[byte % ROOM_CODE_ALPHABET.length]);
-          if (chars.length === 8) {
-            break;
-          }
-        }
-      }
-    }
-    return `${chars.slice(0, 4).join('')}-${chars.slice(4, 8).join('')}`;
+    const group = () =>
+      Array.from({ length: 4 }, () => ROOM_CODE_ALPHABET[crypto.randomInt(ROOM_CODE_ALPHABET.length)]).join(
+        '',
+      );
+    return `${group()}-${group()}`;
   }
 
   private validateCode(code: string): string {
@@ -261,75 +207,40 @@ export class RoomsService {
     return this.roomsRepo.renewBroadcast(this.validateCode(code));
   }
 
-  async signedPresence(code: string, body: {id:string; joined:boolean | 'broadcast'; time:number; signature:string}) {
-    if (!body || typeof body.id !== 'string' || !/^[\w-]{1,64}$/.test(body.id) ||
-        (typeof body.joined !== 'boolean' && body.joined !== 'broadcast') || !Number.isSafeInteger(body.time) ||
-        Math.abs(Date.now() - body.time) > 30_000 || typeof body.signature !== 'string') {
+  async signedPresence(
+    code: string,
+    body: { id: string; joined: boolean | 'broadcast'; time: number; signature: string },
+  ) {
+    if (
+      !body ||
+      typeof body.id !== 'string' ||
+      !/^[\w-]{1,64}$/.test(body.id) ||
+      (typeof body.joined !== 'boolean' && body.joined !== 'broadcast') ||
+      !Number.isSafeInteger(body.time) ||
+      Math.abs(Date.now() - body.time) > 30_000 ||
+      typeof body.signature !== 'string'
+    ) {
       throw new UnauthorizedException();
     }
-    const expected = crypto.createHmac('sha256', this.signalingSecret)
-      .update(`presence:${code}:${body.id}:${body.joined}:${body.time}`).digest();
+    const expected = crypto
+      .createHmac('sha256', this.signalingSecret)
+      .update(`presence:${code}:${body.id}:${body.joined}:${body.time}`)
+      .digest();
     const received = Buffer.from(body.signature, 'base64url');
     if (received.length !== expected.length || !crypto.timingSafeEqual(received, expected)) {
       throw new UnauthorizedException();
     }
-    if (body.joined === 'broadcast') return {changed: await this.renewBroadcast(code)};
-    return {changed: await this.presence(this.validateCode(code), body.id, body.joined)};
+    if (body.joined === 'broadcast') return { changed: await this.renewBroadcast(code) };
+    return { changed: await this.presence(this.validateCode(code), body.id, body.joined) };
   }
 
   async isLive(code: string) {
     return !!(await this.roomsRepo.findLiveByCode(this.validateCode(code)));
   }
 
-  validateSignalingToken(token: unknown): SignalingClaims | null {
-    if (typeof token !== 'string') return null;
-    const [encoded, signature] = token.split('.');
-    if (!encoded || !signature) return null;
-    const expected = crypto.createHmac('sha256', this.signalingSecret).update(encoded).digest('base64url');
-    if (Buffer.byteLength(signature) !== expected.length || !crypto.timingSafeEqual(Buffer.from(signature), Buffer.from(expected))) return null;
-    try {
-      const claims = JSON.parse(Buffer.from(encoded, 'base64url').toString('utf8')) as SignalingClaims;
-      if (!['call','broadcast'].includes(claims.type) || typeof claims.host !== 'boolean' || !ROOM_CODE_REGEX.test(claims.room) || !claims.identity || !claims.name || !Number.isFinite(claims.exp) || claims.exp < Date.now()) return null;
-      return claims;
-    } catch {
-      return null;
-    }
-  }
-
-  private issueSignalingToken(
-    roomCode: string,
-    identity: string,
-    name: string,
-    canPublish: boolean,
-    type: PublicRoom['type'],
-    host: boolean,
-  ): string {
-    const payload: SignalingClaims = { room: roomCode, identity, name, canPublish, sfu: useSfu(type), host, type, exp: Date.now() + 2 * 60 * 60 * 1000 };
+  private issueSignalingToken(payload: SignalingClaims): string {
     const encoded = Buffer.from(JSON.stringify(payload)).toString('base64url');
     const signature = crypto.createHmac('sha256', this.signalingSecret).update(encoded).digest('base64url');
     return `${encoded}.${signature}`;
-  }
-
-  private iceServers(): Array<{ urls: string | string[]; username?: string; credential?: string }> {
-    const configured = process.env.ICE_SERVERS_JSON;
-    if (!configured) return [{ urls: 'stun:stun.l.google.com:19302' }];
-    try {
-      const parsed = JSON.parse(configured) as unknown;
-      if (!Array.isArray(parsed) || parsed.some((item) => !item || typeof item !== 'object' || !('urls' in item))) {
-        throw new Error('invalid');
-      }
-      const turnSecret = process.env.TURN_SHARED_SECRET;
-      if (!turnSecret) return parsed as Array<{ urls: string | string[]; username?: string; credential?: string }>;
-      const ttl = 3600;
-      const username = `${Math.floor(Date.now() / 1000) + ttl}:${crypto.randomBytes(12).toString("hex")}`;
-      const credential = crypto.createHmac('sha1', turnSecret).update(username).digest('base64');
-      return (parsed as Array<{ urls: string | string[]; username?: string; credential?: string }>).map(server =>
-        [server.urls].flat().some(url => /^turns?:/i.test(url))
-          ? { urls: server.urls, username, credential }
-          : server,
-      );
-    } catch {
-      throw new Error('ICE_SERVERS_JSON must be a JSON array of STUN/TURN server definitions');
-    }
   }
 }

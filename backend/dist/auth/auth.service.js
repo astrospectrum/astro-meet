@@ -46,16 +46,13 @@ exports.AuthService = void 0;
 const crypto = __importStar(require("node:crypto"));
 const common_1 = require("@nestjs/common");
 const google_auth_library_1 = require("google-auth-library");
-const users_repo_1 = require("../users/users.repo");
 const auth_repo_1 = require("./auth.repo");
 const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 let AuthService = class AuthService {
-    usersRepo;
     authRepo;
     googleClientId;
     oauthClient;
-    constructor(usersRepo, authRepo) {
-        this.usersRepo = usersRepo;
+    constructor(authRepo) {
         this.authRepo = authRepo;
         const clientId = process.env.GOOGLE_CLIENT_ID;
         if (!clientId) {
@@ -82,7 +79,7 @@ let AuthService = class AuthService {
         if (!payload?.sub || !payload.email || payload.email_verified === false) {
             throw new common_1.UnauthorizedException('Google account verification failed');
         }
-        const userRecord = await this.usersRepo.upsertGoogleUser({
+        const userRecord = await this.authRepo.upsertGoogleUser({
             google_id: payload.sub,
             email: payload.email,
             name: payload.name?.trim() || payload.email,
@@ -132,7 +129,6 @@ let AuthService = class AuthService {
 exports.AuthService = AuthService;
 exports.AuthService = AuthService = __decorate([
     (0, common_1.Injectable)(),
-    __metadata("design:paramtypes", [users_repo_1.UsersRepo,
-        auth_repo_1.AuthRepo])
+    __metadata("design:paramtypes", [auth_repo_1.AuthRepo])
 ], AuthService);
 //# sourceMappingURL=auth.service.js.map

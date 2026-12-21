@@ -1,11 +1,10 @@
+import { OnModuleDestroy } from '@nestjs/common';
 import { RoomsService } from './rooms.service';
-export declare class SignalingGateway {
+export declare class SignalingGateway implements OnModuleDestroy {
     private readonly rooms;
-    private readonly hub;
-    onModuleDestroy(): void;
-    private io;
+    private io?;
     constructor(rooms: RoomsService);
-    end(code: string): void;
     attach(server: import('node:http').Server, origin: string): void;
-    private connect;
+    end(code: string): void;
+    onModuleDestroy(): void;
 }

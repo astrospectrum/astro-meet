@@ -1,10 +1,4 @@
-if (!process.env.VERCEL) {
-  try {
-    const dotenvModule = 'dotenv';
-    (require(dotenvModule) as { config: () => void }).config();
-  } catch {
-  }
-}
+import { config } from 'dotenv';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { NestFactory } from '@nestjs/core';
 import { NestExpressApplication } from '@nestjs/platform-express';
@@ -14,16 +8,13 @@ import helmet from 'helmet';
 import { AppModule } from './app.module';
 import { SignalingGateway } from './rooms/signaling.gateway';
 
-const REQUIRED_ENV_VARS = [
-  'DATABASE_URL',
-  'GOOGLE_CLIENT_ID',
-  'SIGNALING_SECRET',
-  'FRONTEND_URL',
-] as const;
+if (!process.env.VERCEL) config();
+
+const REQUIRED_ENV_VARS = ['DATABASE_URL', 'GOOGLE_CLIENT_ID', 'SIGNALING_SECRET', 'FRONTEND_URL'] as const;
 
 function validateEnv(): { frontendOrigin: string; port: number } {
   for (const key of REQUIRED_ENV_VARS) {
-    if (!process.env[key] || !process.env[key]!.trim()) {
+    if (!process.env[key]?.trim()) {
       throw new Error(`Missing required environment variable: ${key}`);
     }
   }
@@ -46,19 +37,13 @@ export async function createApp(): Promise<{
 }> {
   const { frontendOrigin, port } = validateEnv();
 
-  const app = await NestFactory.create<NestExpressApplication>(AppModule, {
-    rawBody: true,
-  });
+  const app = await NestFactory.create<NestExpressApplication>(AppModule);
 
   app.setGlobalPrefix('api');
 
   if (process.env.NODE_ENV === 'production' || process.env.VERCEL) {
     app.set('trust proxy', 1);
   }
-
-  app.useBodyParser('json', {
-    type: ['application/json', 'application/webhook+json'],
-  });
 
   app.use(helmet());
   app.use(cookieParser());
@@ -67,28 +52,16 @@ export async function createApp(): Promise<{
     origin: frontendOrigin,
     credentials: true,
   });
+  // Vercel routes /signal to signal/server.js instead of this Nest gateway.
   if (!process.env.VERCEL) {
     app.get(SignalingGateway).attach(app.getHttpServer(), frontendOrigin);
   }
 
   app.use((req: Request, res: Response, next: NextFunction) => {
-    const path = req.path.replace(/\/+$/, '');
-    const isStateChanging =
-      req.method === 'POST' ||
-      req.method === 'PUT' ||
-      req.method === 'PATCH' ||
-      req.method === 'DELETE';
-
-    if (isStateChanging) {
-      const originHeader = req.headers.origin;
-      const normalizedOrigin =
-        typeof originHeader === 'string'
-          ? originHeader.replace(/\/+$/, '')
-          : '';
-      if (!normalizedOrigin || normalizedOrigin !== frontendOrigin) {
-        res.status(403).json({ message: 'Forbidden origin' });
-        return;
-      }
+    const writes = ['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method);
+    if (writes && req.headers.origin?.replace(/\/+$/, '') !== frontendOrigin) {
+      res.status(403).json({ message: 'Forbidden origin' });
+      return;
     }
 
     next();
@@ -97,24 +70,24 @@ export async function createApp(): Promise<{
   return { app, port };
 }
 
-let cachedHandler:
-  | ((req: IncomingMessage, res: ServerResponse) => void)
-  | null = null;
+type HttpHandler = (req: IncomingMessage, res: ServerResponse) => void;
+let initialization: Promise<HttpHandler> | undefined;
 
-export default async function handler(
-  req: IncomingMessage,
-  res: ServerResponse,
-): Promise<void> {
+async function initializeHandler(): Promise<HttpHandler> {
+  const { app } = await createApp();
+  await app.init();
+  return app.getHttpAdapter().getInstance();
+}
+
+export default async function handler(req: IncomingMessage, res: ServerResponse): Promise<void> {
   try {
-    if (!cachedHandler) {
-      const { app } = await createApp();
-      await app.init();
-      cachedHandler = app.getHttpAdapter().getInstance() as (
-        req: IncomingMessage,
-        res: ServerResponse,
-      ) => void;
-    }
-    cachedHandler(req, res);
+    // Share initialization even when several requests reach a cold instance at once.
+    initialization ??= initializeHandler().catch((error) => {
+      initialization = undefined;
+      throw error;
+    });
+    const handle = await initialization;
+    handle(req, res);
   } catch (err: unknown) {
     console.error('Handler failed:', err);
     res.statusCode = 500;

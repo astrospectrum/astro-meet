@@ -3,7 +3,6 @@ import { Request } from 'express';
 import { AuthService, PublicUser } from './auth.service';
 export interface AuthenticatedRequest extends Request {
     user?: PublicUser;
-    rawBody?: Buffer;
 }
 export declare class AuthGuard implements CanActivate {
     private readonly authService;

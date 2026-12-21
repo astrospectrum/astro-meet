@@ -9,7 +9,6 @@ import { AuthService, PublicUser } from './auth.service';
 
 export interface AuthenticatedRequest extends Request {
   user?: PublicUser;
-  rawBody?: Buffer;
 }
 
 @Injectable()

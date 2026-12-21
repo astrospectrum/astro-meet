@@ -8,7 +8,6 @@ var __decorate = (this && this.__decorate) || function (decorators, target, key,
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.AuthModule = void 0;
 const common_1 = require("@nestjs/common");
-const users_module_1 = require("../users/users.module");
 const auth_controller_1 = require("./auth.controller");
 const auth_guard_1 = require("./auth.guard");
 const auth_repo_1 = require("./auth.repo");
@@ -18,7 +17,6 @@ let AuthModule = class AuthModule {
 exports.AuthModule = AuthModule;
 exports.AuthModule = AuthModule = __decorate([
     (0, common_1.Module)({
-        imports: [users_module_1.UsersModule],
         controllers: [auth_controller_1.AuthController],
         providers: [auth_repo_1.AuthRepo, auth_service_1.AuthService, auth_guard_1.AuthGuard, auth_guard_1.OptionalAuthGuard],
         exports: [auth_service_1.AuthService, auth_guard_1.AuthGuard, auth_guard_1.OptionalAuthGuard],
