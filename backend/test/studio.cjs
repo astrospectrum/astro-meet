@@ -16,6 +16,8 @@ if (mode === 'sfu') {
 const type = mode === 'call' ? 'call' : 'broadcast';
 process.env.NODE_ENV = mode === 'p2p' ? 'production' : 'development';
 const rooms = new RoomsService({
+  createRoom: async input => ({ ...input, code: 'test-room', is_live: true }),
+  endRoomByCode: async () => {},
   findLiveByCode: async (code) => ({ code, host_id: 'host', host_name: 'Presenter', type, is_live: true }),
   renewBroadcast: async () => true,
   presence: async () => true,
@@ -32,8 +34,8 @@ let browser,
   host,
   viewer,
   created = 0;
-async function page(id, path) {
-  const ctx = await browser.newContext({ permissions: ['camera', 'microphone'] });
+async function page(id, path, context) {
+  const ctx = context ?? await browser.newContext({ permissions: ['camera', 'microphone'] });
   const p = await ctx.newPage();
   p.setDefaultTimeout(11000);
   p.on('pageerror', (e) => console.log('page error', e.message));
@@ -43,10 +45,16 @@ async function page(id, path) {
   await p.route('**/api/**', async (route) => {
     const user = { id, name: id };
     let json = { user };
-    if (/(broadcast|join)$/.test(route.request().url())) {
+    const url = route.request().url();
+    if (url.endsWith('/end')) {
+      json = await rooms.endRoom('test-room', user, route.request().postDataJSON()?.callHostKey);
+    }
+    if (/(broadcast|join|call)$/.test(url)) {
       if (route.request().url().endsWith('/broadcast')) created++;
       json = {
-        ...(await rooms.joinRoom('test-room', user)),
+        ...(url.endsWith('/call')
+          ? await rooms.createCall(user)
+          : await rooms.joinRoom('test-room', user, route.request().postDataJSON()?.callHostKey)),
         iceServers: [],
         signalingUrl: 'http://127.0.0.1:' + server.address().port,
       };
@@ -116,7 +124,19 @@ async function run() {
       '--enable-unsafe-swiftshader',
     ],
   });
-  host = await page('host', type === 'call' ? '/room/test-room' : '/app');
+  host = await page('host', '/app');
+  if (type === 'call') {
+    await click(host, 'Start a call');
+    await host.getByText('End for everyone').waitFor();
+    await host.reload();
+    await host.getByText('End for everyone').waitFor();
+    const secondTab = await page('host', '/room/test-room', host.context());
+    await secondTab.getByText(/2 in call/).first().waitFor();
+    assert.equal(await secondTab.getByText('End for everyone').count(), 0);
+    await click(secondTab, 'Leave');
+    await host.getByText(/1 in call/).first().waitFor();
+    await secondTab.close();
+  }
   if (type === 'broadcast') {
     await host.getByLabel('Broadcast title').fill('Test studio');
     await host.getByRole('button', { name: /Open studio/ }).click();
@@ -132,6 +152,17 @@ async function run() {
     .getByText(type === 'call' ? /2 in call/ : /1 watching/)
     .first()
     .waitFor();
+  if (type === 'call') {
+    assert.equal(await viewer.getByText('End for everyone').count(), 0);
+    await viewer.getByText('Leave', { exact: true }).waitFor();
+    if (process.env.TEST_ROLES) {
+      host.on('dialog', dialog => dialog.accept());
+      await click(host, 'End for everyone');
+      await host.waitForURL('**/app');
+      await viewer.getByText('The host ended this session.').waitFor();
+      return;
+    }
+  }
   await click(viewer, 'Chat');
   await viewer.getByLabel('Message', { exact: true }).fill('12345 hello <b>test</b>');
   await click(viewer, 'Send');

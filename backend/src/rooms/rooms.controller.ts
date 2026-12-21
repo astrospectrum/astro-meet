@@ -71,8 +71,9 @@ export class RoomsController {
   joinRoom(
     @Param('code') code: string,
     @Req() req: AuthenticatedRequest,
+    @Body('callHostKey') callHostKey?: unknown,
   ): Promise<JoinRoomResult> {
-    return this.roomsService.joinRoom(code, req.user);
+    return this.roomsService.joinRoom(code, req.user, callHostKey);
   }
 
   @Post(':code/end')
@@ -81,8 +82,9 @@ export class RoomsController {
   async endRoom(
     @Param('code') code: string,
     @Req() req: AuthenticatedRequest,
+    @Body('callHostKey') callHostKey?: unknown,
   ): Promise<{ ok: boolean }> {
-    const result = await this.roomsService.endRoom(code, req.user!);
+    const result = await this.roomsService.endRoom(code, req.user!, callHostKey);
     this.gateway.end(code.trim().toLowerCase());
     return result;
   }

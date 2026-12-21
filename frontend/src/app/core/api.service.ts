@@ -1,6 +1,6 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Observable, tap } from 'rxjs';
 import { env } from './env';
 import {
   AuthResponse,
@@ -13,6 +13,29 @@ import {
 export class ApiService {
   private readonly http = inject(HttpClient);
   private readonly baseUrl = env.apiUrl.replace(/\/+$/, '');
+
+  private creator?: { code: string; key: string };
+
+  constructor() {
+    // Keep the key out of invite URLs and storage while active. Opening a tab
+    // can copy sessionStorage from its opener. Only restore on a page reload.
+    const slot = 'astro.callCreator';
+    try {
+      const saved = sessionStorage.getItem(slot);
+      sessionStorage.removeItem(slot);
+      const nav = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming;
+      if (saved && nav?.type === 'reload') this.creator = JSON.parse(saved);
+    } catch { /* Storage may be disabled. */ }
+    window.addEventListener('pagehide', () => {
+      try {
+        if (this.creator) sessionStorage.setItem(slot, JSON.stringify(this.creator));
+      } catch { /* In-memory hosting still works. */ }
+    });
+  }
+
+  private callProof(code: string) {
+    return this.creator?.code === code ? { callHostKey: this.creator.key } : {};
+  }
 
   authGoogle(idToken: string): Observable<AuthResponse> {
     return this.http.post<AuthResponse>(
@@ -27,7 +50,7 @@ export class ApiService {
       `${this.baseUrl}/auth/logout`,
       {},
       { withCredentials: true },
-    );
+    ).pipe(tap(() => { this.creator = undefined; }));
   }
 
   me(): Observable<AuthResponse> {
@@ -37,11 +60,13 @@ export class ApiService {
   }
 
   createCall(): Observable<JoinResponse> {
-    return this.http.post<JoinResponse>(
+    return this.http.post<JoinResponse & { callHostKey: string }>(
       `${this.baseUrl}/rooms/call`,
       {},
       { withCredentials: true },
-    );
+    ).pipe(tap(({ room, callHostKey }) => {
+      this.creator = { code: room.code, key: callHostKey };
+    }));
   }
 
   createBroadcast(title?: string): Observable<JoinResponse> {
@@ -65,7 +90,7 @@ export class ApiService {
   joinRoom(code: string): Observable<JoinResponse> {
     return this.http.post<JoinResponse>(
       `${this.baseUrl}/rooms/${encodeURIComponent(code)}/join`,
-      {},
+      this.callProof(code),
       { withCredentials: true },
     );
   }
@@ -73,8 +98,10 @@ export class ApiService {
   endRoom(code: string): Observable<OkResponse> {
     return this.http.post<OkResponse>(
       `${this.baseUrl}/rooms/${encodeURIComponent(code)}/end`,
-      {},
+      this.callProof(code),
       { withCredentials: true },
-    );
+    ).pipe(tap(() => {
+      if (this.creator?.code === code) this.creator = undefined;
+    }));
   }
 }

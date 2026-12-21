@@ -20,8 +20,8 @@ export declare class RoomsController {
     presence(code: string, body: Parameters<RoomsService['signedPresence']>[1]): Promise<{
         changed: boolean;
     }>;
-    joinRoom(code: string, req: AuthenticatedRequest): Promise<JoinRoomResult>;
-    endRoom(code: string, req: AuthenticatedRequest): Promise<{
+    joinRoom(code: string, req: AuthenticatedRequest, callHostKey?: unknown): Promise<JoinRoomResult>;
+    endRoom(code: string, req: AuthenticatedRequest, callHostKey?: unknown): Promise<{
         ok: boolean;
     }>;
 }

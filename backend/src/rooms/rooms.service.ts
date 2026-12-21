@@ -22,6 +22,7 @@ export interface PublicRoom {
 
 export interface JoinRoomResult {
   room: PublicRoom;
+  callHostKey?: string;
   signalingToken: string;
   host: boolean;
   sfu: boolean;
@@ -36,6 +37,7 @@ interface SignalingClaims {
   exp: number;
   sfu: boolean;
   host: boolean;
+  callCreator?: boolean;
   type: PublicRoom['type'];
 }
 
@@ -56,7 +58,9 @@ export class RoomsService {
   async createCall(user: PublicUser): Promise<JoinRoomResult> {
     const room = await this.createWithRetry(null, 'call', user.id);
     this.scheduleExpiry(room.code);
-    return this.connectionDetails({ ...room, host_name: user.name }, user);
+    const callHostKey = this.callHostKey(room);
+    const details = await this.connectionDetails({ ...room, host_name: user.name }, user, callHostKey);
+    return { ...details, callHostKey };
   }
 
   async createBroadcast(user: PublicUser, rawTitle: unknown): Promise<JoinRoomResult> {
@@ -79,7 +83,7 @@ export class RoomsService {
     return { broadcasts };
   }
 
-  async joinRoom(codeParam: string, user?: PublicUser): Promise<JoinRoomResult> {
+  async joinRoom(codeParam: string, user?: PublicUser, callHostKey?: unknown): Promise<JoinRoomResult> {
     const code = this.validateCode(codeParam);
     const room = await this.roomsRepo.findLiveByCode(code);
     if (!room) {
@@ -90,13 +94,29 @@ export class RoomsService {
       throw new UnauthorizedException('Sign in required to join this call');
     }
 
-    return this.connectionDetails(room, user);
+    return this.connectionDetails(room, user, callHostKey);
+  }
+
+  // Only the create response gives the caller this proof. A shared login or
+  // an invite link alone must never grant another tab call moderation rights.
+  private callHostKey(room: Pick<LiveRoomWithHost, 'id' | 'code' | 'host_id'>): string {
+    return crypto.createHmac('sha256', this.signalingSecret)
+      .update(JSON.stringify(['call-host-v1', room.id, room.code, room.host_id]))
+      .digest('base64url');
+  }
+
+  private isHost(room: LiveRoomWithHost, user?: PublicUser, key?: unknown): boolean {
+    if (!user || user.id !== room.host_id) return false;
+    if (room.type === 'broadcast') return true;
+    if (typeof key !== 'string') return false;
+    const expected = Buffer.from(this.callHostKey(room));
+    return Buffer.byteLength(key) === expected.length && crypto.timingSafeEqual(Buffer.from(key), expected);
   }
 
   // Create and join must agree on the role and media mode in both the
   // browser response and the signed claims checked by the signaling server.
-  private async connectionDetails(room: LiveRoomWithHost, user?: PublicUser): Promise<JoinRoomResult> {
-    const host = user?.id === room.host_id;
+  private async connectionDetails(room: LiveRoomWithHost, user?: PublicUser, callHostKey?: unknown): Promise<JoinRoomResult> {
+    const host = this.isHost(room, user, callHostKey);
     const sfu = useSfu(room.type);
     const signalingToken = this.issueSignalingToken({
       room: room.code,
@@ -104,6 +124,7 @@ export class RoomsService {
       identity: user?.id ?? `guest-${crypto.randomBytes(8).toString('hex')}`,
       name: user?.name ?? 'Guest',
       host,
+      callCreator: room.type === 'call' && host,
       canPublish: room.type === 'call' || host,
       sfu,
       exp: Date.now() + 2 * 60 * 60 * 1000,
@@ -126,13 +147,13 @@ export class RoomsService {
     };
   }
 
-  async endRoom(codeParam: string, user: PublicUser): Promise<{ ok: boolean }> {
+  async endRoom(codeParam: string, user: PublicUser, callHostKey?: unknown): Promise<{ ok: boolean }> {
     const code = this.validateCode(codeParam);
     const room = await this.roomsRepo.findLiveByCode(code);
     if (!room) {
       throw new NotFoundException('Room not found or has ended');
     }
-    if (room.host_id !== user.id) {
+    if (!this.isHost(room, user, callHostKey)) {
       throw new ForbiddenException('Only the host can end this room');
     }
 

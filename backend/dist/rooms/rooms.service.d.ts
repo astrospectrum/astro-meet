@@ -12,6 +12,7 @@ export interface PublicRoom {
 }
 export interface JoinRoomResult {
     room: PublicRoom;
+    callHostKey?: string;
     signalingToken: string;
     host: boolean;
     sfu: boolean;
@@ -26,9 +27,11 @@ export declare class RoomsService {
     listBroadcasts(limitParam?: string, offsetParam?: string): Promise<{
         broadcasts: BroadcastListItem[];
     }>;
-    joinRoom(codeParam: string, user?: PublicUser): Promise<JoinRoomResult>;
+    joinRoom(codeParam: string, user?: PublicUser, callHostKey?: unknown): Promise<JoinRoomResult>;
+    private callHostKey;
+    private isHost;
     private connectionDetails;
-    endRoom(codeParam: string, user: PublicUser): Promise<{
+    endRoom(codeParam: string, user: PublicUser, callHostKey?: unknown): Promise<{
         ok: boolean;
     }>;
     private createWithRetry;

@@ -40,11 +40,11 @@ let RoomsController = class RoomsController {
     presence(code, body) {
         return this.roomsService.signedPresence(code, body);
     }
-    joinRoom(code, req) {
-        return this.roomsService.joinRoom(code, req.user);
+    joinRoom(code, req, callHostKey) {
+        return this.roomsService.joinRoom(code, req.user, callHostKey);
     }
-    async endRoom(code, req) {
-        const result = await this.roomsService.endRoom(code, req.user);
+    async endRoom(code, req, callHostKey) {
+        const result = await this.roomsService.endRoom(code, req.user, callHostKey);
         this.gateway.end(code.trim().toLowerCase());
         return result;
     }
@@ -101,8 +101,9 @@ __decorate([
     (0, throttler_1.Throttle)({ default: { limit: 30, ttl: 60000 } }),
     __param(0, (0, common_1.Param)('code')),
     __param(1, (0, common_1.Req)()),
+    __param(2, (0, common_1.Body)('callHostKey')),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [String, Object]),
+    __metadata("design:paramtypes", [String, Object, Object]),
     __metadata("design:returntype", Promise)
 ], RoomsController.prototype, "joinRoom", null);
 __decorate([
@@ -111,8 +112,9 @@ __decorate([
     (0, common_1.UseGuards)(auth_guard_1.AuthGuard),
     __param(0, (0, common_1.Param)('code')),
     __param(1, (0, common_1.Req)()),
+    __param(2, (0, common_1.Body)('callHostKey')),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [String, Object]),
+    __metadata("design:paramtypes", [String, Object, Object]),
     __metadata("design:returntype", Promise)
 ], RoomsController.prototype, "endRoom", null);
 exports.RoomsController = RoomsController = __decorate([

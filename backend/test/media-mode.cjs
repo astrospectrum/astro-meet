@@ -27,6 +27,7 @@ for (const [name, env, expected] of cases) {
     const service = new RoomsService({
       createRoom: async (input) => (saved = { ...input, is_live: true, host_name: host.name }),
       findLiveByCode: async () => saved,
+      endRoomByCode: async () => { saved.is_live = false; },
     });
     function check(response, sfu, owner, publisher) {
       const token = validateSignalingToken(response.signalingToken, process.env.SIGNALING_SECRET);
@@ -45,7 +46,21 @@ for (const [name, env, expected] of cases) {
 
     const call = await service.createCall(host);
     check(call, false, true, true);
-    check(await service.joinRoom(call.room.code, { id: 'peer', name: 'Guest' }), false, false, true);
-    await assert.rejects(service.joinRoom(call.room.code), /Sign in required/);
+    const { code } = call.room;
+    const peer = { id: 'peer', name: 'Guest' };
+    const rejoined = await service.joinRoom(code, host, call.callHostKey);
+    check(rejoined, false, true, true);
+    assert.equal(rejoined.callHostKey, undefined);
+    const otherTab = await service.joinRoom(code, host);
+    check(otherTab, false, false, true);
+    assert.equal(otherTab.callHostKey, undefined);
+    for (const [user, key] of [[host, undefined], [host, 'x'.repeat(43)], [peer, call.callHostKey], [peer, undefined]]) {
+      check(await service.joinRoom(code, user, key), false, false, true);
+      await assert.rejects(service.endRoom(code, user, key), { status: 403 });
+      assert(saved.is_live);
+    }
+    await assert.rejects(service.joinRoom(code), /Sign in required/);
+    await service.endRoom(code, host, call.callHostKey);
+    assert.equal(saved.is_live, false);
   });
 }

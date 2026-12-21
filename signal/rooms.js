@@ -16,6 +16,8 @@ function validateSignalingToken(token, secret) {
     if (
       !['call', 'broadcast'].includes(claims.type) ||
       typeof claims.host !== 'boolean' ||
+      // Older tokens granted host to every tab sharing the creator's login.
+      (claims.type === 'call' && claims.host && claims.callCreator !== true) ||
       typeof claims.sfu !== 'boolean' ||
       (claims.sfu && claims.type !== 'broadcast') ||
       claims.canPublish !== (claims.type === 'call' || claims.host) ||

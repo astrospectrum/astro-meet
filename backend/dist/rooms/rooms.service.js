@@ -62,7 +62,9 @@ let RoomsService = class RoomsService {
     async createCall(user) {
         const room = await this.createWithRetry(null, 'call', user.id);
         this.scheduleExpiry(room.code);
-        return this.connectionDetails({ ...room, host_name: user.name }, user);
+        const callHostKey = this.callHostKey(room);
+        const details = await this.connectionDetails({ ...room, host_name: user.name }, user, callHostKey);
+        return { ...details, callHostKey };
     }
     async createBroadcast(user, rawTitle) {
         const title = this.sanitizeTitle(rawTitle);
@@ -77,7 +79,7 @@ let RoomsService = class RoomsService {
         const broadcasts = await this.roomsRepo.listLiveBroadcasts(limit, offset);
         return { broadcasts };
     }
-    async joinRoom(codeParam, user) {
+    async joinRoom(codeParam, user, callHostKey) {
         const code = this.validateCode(codeParam);
         const room = await this.roomsRepo.findLiveByCode(code);
         if (!room) {
@@ -86,10 +88,25 @@ let RoomsService = class RoomsService {
         if (room.type === 'call' && !user) {
             throw new common_1.UnauthorizedException('Sign in required to join this call');
         }
-        return this.connectionDetails(room, user);
+        return this.connectionDetails(room, user, callHostKey);
     }
-    async connectionDetails(room, user) {
-        const host = user?.id === room.host_id;
+    callHostKey(room) {
+        return crypto.createHmac('sha256', this.signalingSecret)
+            .update(JSON.stringify(['call-host-v1', room.id, room.code, room.host_id]))
+            .digest('base64url');
+    }
+    isHost(room, user, key) {
+        if (!user || user.id !== room.host_id)
+            return false;
+        if (room.type === 'broadcast')
+            return true;
+        if (typeof key !== 'string')
+            return false;
+        const expected = Buffer.from(this.callHostKey(room));
+        return Buffer.byteLength(key) === expected.length && crypto.timingSafeEqual(Buffer.from(key), expected);
+    }
+    async connectionDetails(room, user, callHostKey) {
+        const host = this.isHost(room, user, callHostKey);
         const sfu = (0, media_1.useSfu)(room.type);
         const signalingToken = this.issueSignalingToken({
             room: room.code,
@@ -97,6 +114,7 @@ let RoomsService = class RoomsService {
             identity: user?.id ?? `guest-${crypto.randomBytes(8).toString('hex')}`,
             name: user?.name ?? 'Guest',
             host,
+            callCreator: room.type === 'call' && host,
             canPublish: room.type === 'call' || host,
             sfu,
             exp: Date.now() + 2 * 60 * 60 * 1000,
@@ -117,13 +135,13 @@ let RoomsService = class RoomsService {
             iceServers: await (0, media_1.iceServers)(),
         };
     }
-    async endRoom(codeParam, user) {
+    async endRoom(codeParam, user, callHostKey) {
         const code = this.validateCode(codeParam);
         const room = await this.roomsRepo.findLiveByCode(code);
         if (!room) {
             throw new common_1.NotFoundException('Room not found or has ended');
         }
-        if (room.host_id !== user.id) {
+        if (!this.isHost(room, user, callHostKey)) {
             throw new common_1.ForbiddenException('Only the host can end this room');
         }
         await this.roomsRepo.endRoomByCode(code);

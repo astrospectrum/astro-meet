@@ -83,13 +83,28 @@ async function run() {
     await Promise.all(urls.map(async (url, index) => {
       const code = 'new' + index + '-test';
       await create(code);
-      async function join(identity) {
-        const token = (await rooms.joinRoom(code, identity)).signalingToken;
+      async function join(identity, roomCode = code, key) {
+        const token = (await rooms.joinRoom(roomCode, identity, key)).signalingToken;
         const socket = io(url, { path: '/signal', transports: ['websocket'], auth: {token}, reconnection: false });
         sockets.push(socket);
         await Promise.race([once(socket, 'connect'), once(socket, 'connect_error').then(([e]) => { throw e; })]);
         return socket;
       }
+      const meeting = await rooms.createCall(user);
+      const owner = await join(user, meeting.room.code, meeting.callHostKey);
+      const participant = await join(user, meeting.room.code);
+      const received = once(owner, 'social', {signal: AbortSignal.timeout(3000)});
+      participant.emit('host-control', {action:'end'});
+      participant.emit('social', {kind:'chat', text:'Still here'});
+      assert.equal((await received)[0].host, false);
+      assert(await rooms.isLive(meeting.room.code));
+      const closed = once(participant, 'ended', {signal: AbortSignal.timeout(3000)});
+      await rooms.endRoom(meeting.room.code, user, meeting.callHostKey);
+      owner.emit('host-control', {action:'end'});
+      await closed;
+      owner.disconnect();
+      console.log(code, 'call host permissions passed');
+
       const host = await join(user);
       await wait(500);
       host.disconnect();
