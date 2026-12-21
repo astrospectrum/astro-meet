@@ -10,7 +10,8 @@ import { SignalingGateway } from './rooms/signaling.gateway';
 
 if (!process.env.VERCEL) config();
 
-const REQUIRED_ENV_VARS = ['DATABASE_URL', 'GOOGLE_CLIENT_ID', 'SIGNALING_SECRET', 'FRONTEND_URL'] as const;
+const { frontendOrigin: resolveFrontendOrigin } = require('../../signal/origin.js');
+const REQUIRED_ENV_VARS = ['DATABASE_URL', 'GOOGLE_CLIENT_ID', 'SIGNALING_SECRET'] as const;
 
 function validateEnv(): { frontendOrigin: string; port: number } {
   for (const key of REQUIRED_ENV_VARS) {
@@ -26,7 +27,7 @@ function validateEnv(): { frontendOrigin: string; port: number } {
   }
 
   return {
-    frontendOrigin: process.env.FRONTEND_URL!.trim().replace(/\/+$/, ''),
+    frontendOrigin: resolveFrontendOrigin(),
     port,
   };
 }

@@ -13,7 +13,8 @@ const app_module_1 = require("./app.module");
 const signaling_gateway_1 = require("./rooms/signaling.gateway");
 if (!process.env.VERCEL)
     (0, dotenv_1.config)();
-const REQUIRED_ENV_VARS = ['DATABASE_URL', 'GOOGLE_CLIENT_ID', 'SIGNALING_SECRET', 'FRONTEND_URL'];
+const { frontendOrigin: resolveFrontendOrigin } = require('../../signal/origin.js');
+const REQUIRED_ENV_VARS = ['DATABASE_URL', 'GOOGLE_CLIENT_ID', 'SIGNALING_SECRET'];
 function validateEnv() {
     for (const key of REQUIRED_ENV_VARS) {
         if (!process.env[key]?.trim()) {
@@ -26,7 +27,7 @@ function validateEnv() {
         throw new Error('PORT must be a valid positive integer');
     }
     return {
-        frontendOrigin: process.env.FRONTEND_URL.trim().replace(/\/+$/, ''),
+        frontendOrigin: resolveFrontendOrigin(),
         port,
     };
 }

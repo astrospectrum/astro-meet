@@ -131,11 +131,13 @@ npm start
    - `GOOGLE_CLIENT_ID`
    - `SIGNALING_SECRET` (32+ random characters)
    - Cloudflare SFU and TURN credentials as listed in [the backend guide](backend/README.md)
-   - `FRONTEND_URL` (your Vercel URL, e.g. `https://your-app.vercel.app`)
+   - `FRONTEND_URL=https://astro-meet.vercel.app` for the current production domain. Use the exact HTTPS origin where users open the app. Keep localhost for development only.
    - `NODE_ENV=production`
 3. On Vercel, the included `signal` service exports a dedicated Node HTTP server for Socket.IO upgrades. Enable Fluid Compute in Project Settings → Functions for older projects, then redeploy. Serve the Angular app from the same origin or set `FRONTEND_URL` precisely.
 
 ## Architecture and limits
+
+**Sign-in troubleshooting.** A 401 from GET /api/auth/me is expected before login. A 403 with "Forbidden origin" from POST /api/auth/google means the request stopped before Google token verification. Check the Production value of FRONTEND_URL and redeploy. The [shared origin resolver](signal/origin.js) falls back to VERCEL_PROJECT_PRODUCTION_URL in production and VERCEL_URL in previews when the configured origin is missing or local. After building the backend, run `node --test backend/test/origin.cjs` to check this boundary.
 
 Join codes accept eight letters or digits, with the dash inserted automatically. Private calls expire after 30 seconds with no connected participants, including newly created calls that nobody enters. A signaling connection before the deadline cancels expiry.
 

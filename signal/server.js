@@ -3,7 +3,7 @@ const http = require('node:http');
 const { Server } = require('socket.io');
 
 const secret = process.env.SIGNALING_SECRET || '';
-const origin = (process.env.FRONTEND_URL || '').replace(/\/+$/, '') || false;
+const origin = require('./origin').frontendOrigin();
 const server = http.createServer();
 const io = new Server(server, { path: '/signal', cors: { origin, credentials: true } });
 
