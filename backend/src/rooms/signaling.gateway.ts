@@ -75,6 +75,33 @@ export class SignalingGateway {
       }
     };
     socket.join(channel);
+    if (type === 'broadcast' && host) {
+      const end = () => {
+        io.to(channel).emit('ended');
+        io.in(channel).disconnectSockets(true);
+      };
+      const heartbeat = async () => {
+        try {
+          if (!await this.rooms.renewBroadcast(room) && socket.connected) end();
+        } catch {
+          console.warn('Could not refresh broadcast presence');
+        }
+      };
+      void heartbeat();
+      const timer = setInterval(heartbeat, 10_000);
+      socket.once('disconnect', () => {
+        clearInterval(timer);
+        // Viewers cannot keep a broadcast alive. Allow a host to reconnect.
+        setTimeout(async () => {
+          if (!members().length || members().some(peer => peer.data.claims.host)) return;
+          try {
+            if (!await this.rooms.isLive(room)) end();
+          } catch {
+            console.warn('Could not check broadcast expiry');
+          }
+        }, 31_000).unref();
+      });
+    }
     // Relay only a publisher's own speaking state. Clients expire missed stops.
     let lastStart = 0;
     let speaking = false;

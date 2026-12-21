@@ -13,6 +13,7 @@ const type = mode === 'call' ? 'call' : 'broadcast';
 process.env.NODE_ENV = mode === 'p2p' ? 'production' : 'development';
 const rooms = new RoomsService({
   findLiveByCode: async (code) => ({ code, host_id: 'host', host_name: 'Presenter', type, is_live: true }),
+  renewBroadcast: async () => true,
   presence: async () => true,
   expireCall: async () => {},
 });
@@ -20,7 +21,7 @@ const gateway = new SignalingGateway(rooms);
 let server;
 const mockApi = require('http').createServer((req, res) => {
   res.setHeader('content-type', 'application/json');
-  res.end(JSON.stringify({ live: true }));
+  res.end(JSON.stringify({ live: true, changed: true }));
 });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let browser,

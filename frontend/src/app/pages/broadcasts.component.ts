@@ -3,6 +3,7 @@ import { OrbitComponent } from '../orbit.component';
 import {
   ChangeDetectionStrategy,
   Component,
+  OnDestroy,
   OnInit,
   inject,
   signal,
@@ -53,7 +54,9 @@ const PAGE_SIZE = 20;
     </main>
   `,
 })
-export class BroadcastsComponent implements OnInit {
+export class BroadcastsComponent implements OnInit, OnDestroy {
+  private refreshTimer?: number;
+  private request = 0;
   readonly theme = inject(ThemeService);
   private readonly api = inject(ApiService);
 
@@ -65,21 +68,30 @@ export class BroadcastsComponent implements OnInit {
 
   ngOnInit(): void {
     void this.fetchBroadcasts();
+    this.refreshTimer = window.setInterval(() => {
+      if (!document.hidden && !this.loading()) void this.fetchBroadcasts(true);
+    }, 10_000);
   }
 
-  async fetchBroadcasts(): Promise<void> {
-    this.loading.set(true);
-    this.error.set(null);
+  ngOnDestroy(): void {
+    window.clearInterval(this.refreshTimer);
+  }
+
+  async fetchBroadcasts(background = false): Promise<void> {
+    const request = ++this.request;
+    if (!background) this.loading.set(true);
     try {
       const res = await firstValueFrom(
         this.api.listBroadcasts(PAGE_SIZE, this.offset()),
       );
+      if (request !== this.request) return;
+      this.error.set(null);
       this.broadcasts.set(res.broadcasts);
       this.hasMore.set(res.broadcasts.length === PAGE_SIZE);
     } catch {
-      this.error.set('Could not load live broadcasts.');
+      if (request === this.request) this.error.set('Could not load live broadcasts.');
     } finally {
-      this.loading.set(false);
+      if (request === this.request) this.loading.set(false);
     }
   }
 

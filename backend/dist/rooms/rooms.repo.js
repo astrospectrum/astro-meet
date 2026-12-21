@@ -16,6 +16,10 @@ exports.RoomsRepo = void 0;
 const common_1 = require("@nestjs/common");
 const kysely_1 = require("kysely");
 const db_1 = require("../db/db");
+const broadcastDeadline = (0, kysely_1.sql) `coalesce(rooms.call_expires_at, rooms.created_at + interval '30 seconds')`;
+const liveDeadline = (0, kysely_1.sql) `case when rooms.type = 'broadcast'
+  then ${broadcastDeadline} > now()
+  else rooms.call_expires_at is null or rooms.call_expires_at > now() end`;
 let RoomsRepo = class RoomsRepo {
     db;
     constructor(db) {
@@ -24,7 +28,7 @@ let RoomsRepo = class RoomsRepo {
     async createRoom(input) {
         return this.db
             .insertInto('rooms')
-            .values({ ...input, call_expires_at: input.type === 'call' ? (0, kysely_1.sql) `now() + interval '30 seconds'` : null })
+            .values({ ...input, call_expires_at: (0, kysely_1.sql) `now() + interval '30 seconds'` })
             .returningAll()
             .executeTakeFirstOrThrow();
     }
@@ -44,7 +48,7 @@ let RoomsRepo = class RoomsRepo {
         ])
             .where('rooms.code', '=', code)
             .where('rooms.is_live', '=', true)
-            .where((0, kysely_1.sql) `(rooms.call_expires_at is null or rooms.call_expires_at > now())`)
+            .where(liveDeadline)
             .executeTakeFirst();
     }
     async presence(code, id, joined) {
@@ -66,7 +70,15 @@ let RoomsRepo = class RoomsRepo {
       and type = 'call' and is_live and call_expires_at <= now()
       and cardinality(call_members) = 0`.execute(this.db);
     }
+    async renewBroadcast(code) {
+        const result = await (0, kysely_1.sql) `update rooms set call_expires_at = now() + interval '30 seconds'
+      where code = ${code} and type = 'broadcast' and is_live
+      and ${broadcastDeadline} > now()`.execute(this.db);
+        return result.numAffectedRows === 1n;
+    }
     async listLiveBroadcasts(limit, offset) {
+        await (0, kysely_1.sql) `update rooms set is_live = false where type = 'broadcast'
+      and is_live and ${broadcastDeadline} <= now()`.execute(this.db);
         return this.db
             .selectFrom('rooms')
             .innerJoin('users', 'users.id', 'rooms.host_id')
@@ -78,6 +90,7 @@ let RoomsRepo = class RoomsRepo {
         ])
             .where('rooms.is_live', '=', true)
             .where('rooms.type', '=', 'broadcast')
+            .where(liveDeadline)
             .orderBy('rooms.created_at', 'desc')
             .limit(limit)
             .offset(offset)

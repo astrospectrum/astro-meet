@@ -225,9 +225,12 @@ let RoomsService = class RoomsService {
             this.scheduleExpiry(code);
         return changed;
     }
+    renewBroadcast(code) {
+        return this.roomsRepo.renewBroadcast(this.validateCode(code));
+    }
     async signedPresence(code, body) {
         if (!body || typeof body.id !== 'string' || !/^[\w-]{1,64}$/.test(body.id) ||
-            typeof body.joined !== 'boolean' || !Number.isSafeInteger(body.time) ||
+            (typeof body.joined !== 'boolean' && body.joined !== 'broadcast') || !Number.isSafeInteger(body.time) ||
             Math.abs(Date.now() - body.time) > 30_000 || typeof body.signature !== 'string') {
             throw new common_1.UnauthorizedException();
         }
@@ -237,6 +240,8 @@ let RoomsService = class RoomsService {
         if (received.length !== expected.length || !crypto.timingSafeEqual(received, expected)) {
             throw new common_1.UnauthorizedException();
         }
+        if (body.joined === 'broadcast')
+            return { changed: await this.renewBroadcast(code) };
         return { changed: await this.presence(this.validateCode(code), body.id, body.joined) };
     }
     async isLive(code) {

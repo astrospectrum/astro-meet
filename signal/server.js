@@ -36,6 +36,12 @@ async function presence(room, id, joined) {
   return (await response.json()).changed;
 }
 
+async function broadcastLive(room) {
+  const response = await fetch(origin + '/api/rooms/' + room + '/live', { signal: AbortSignal.timeout(8000) });
+  if (!response.ok) throw Error('Room unavailable');
+  return (await response.json()).live;
+}
+
 io.use((socket, next) => {
   const claims = claimsFor(socket.handshake.auth && socket.handshake.auth.token);
   if (!claims || claims.sfu || !['call','broadcast'].includes(claims.type) || typeof claims.host !== 'boolean') return next(new Error('Unauthorized signaling connection'));
@@ -53,9 +59,8 @@ io.use((socket, next) => {
     }).catch(() => next(new Error('Room unavailable')));
     return;
   }
-  fetch(origin + '/api/rooms/' + claims.room + '/live', { signal: AbortSignal.timeout(8000) })
-    .then(response => response.ok ? response.json() : Promise.reject())
-    .then(result => next(result.live ? undefined : new Error('Room ended')))
+  broadcastLive(claims.room)
+    .then(live => next(live ? undefined : new Error('Room ended')))
     .catch(() => next(new Error('Room unavailable')));
 });
 
@@ -89,6 +94,33 @@ io.on('connection', (socket) => {
       }
     };
     socket.join(channel);
+    if (type === 'broadcast' && host) {
+      const end = () => {
+        io.to(channel).emit('ended');
+        io.in(channel).disconnectSockets(true);
+      };
+      const heartbeat = async () => {
+        try {
+          if (!await presence(room, socket.id, 'broadcast') && socket.connected) end();
+        } catch {
+          console.warn('Could not refresh broadcast presence');
+        }
+      };
+      void heartbeat();
+      const timer = setInterval(heartbeat, 10_000);
+      socket.once('disconnect', () => {
+        clearInterval(timer);
+        // Viewers cannot keep a broadcast alive. Allow a host to reconnect.
+        setTimeout(async () => {
+          if (!members().length || members().some(peer => peer.data.claims.host)) return;
+          try {
+            if (!await broadcastLive(room)) end();
+          } catch {
+            console.warn('Could not check broadcast expiry');
+          }
+        }, 31_000).unref();
+      });
+    }
     // Relay only a publisher's own speaking state. Clients expire missed stops.
     let lastStart = 0;
     let speaking = false;

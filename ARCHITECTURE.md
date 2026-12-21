@@ -183,7 +183,9 @@ stateDiagram-v2
 
 The deadline starts at creation, including time spent at the permission prompt. The API join request alone does not cancel it. A signaling socket must register before the deadline. PostgreSQL stores socket IDs and the expiry timestamp. A timer attempts to mark the row inactive, and the query rejects expired rooms even if the timer did not run. A process crash or failed disconnect write can leave a stale socket ID. There is no heartbeat cleanup for abandoned database entries.
 
-The host gets a participant list. Private-call mute tells the participant's browser to disable its microphone. They can unmute. Broadcast pause stops delivery of audio to one viewer through a paused SFU consumer or a detached P2P audio track. Removal disconnects the current socket and permits a fresh join. Ending the session uses the authenticated end endpoint and signaling to notify connected users. Closing a broadcast tab alone can leave the listing live. Broadcasts have no 30-second expiry.
+The host gets a participant list. Private-call mute tells the participant's browser to disable its microphone. They can unmute. Broadcast pause stops delivery of audio to one viewer through a paused SFU consumer or a detached P2P audio track. Removal disconnects the current socket and permits a fresh join. Ending the session uses the authenticated end endpoint and signaling to notify connected users.
+
+Only a connected broadcast host renews the database deadline in `call_expires_at`. The integrated gateway writes directly and the standalone server uses signed presence requests. Both renew every 10 seconds. After 30 seconds without renewal, joins and listings reject the broadcast even following a server crash. A directory lookup marks expired rows inactive. On disconnect the gateway checks for a returning host before ending the remaining viewer sessions.
 
 The database stores account, session and room records. Socket.IO keeps connected sockets in process memory. The SFU keeps routers, transports and tracks in memory. This checkout has no recording pipeline.
 

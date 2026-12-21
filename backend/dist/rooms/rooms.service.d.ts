@@ -50,9 +50,10 @@ export declare class RoomsService {
     private sanitizeTitle;
     private scheduleExpiry;
     presence(code: string, id: string, joined: boolean): Promise<boolean>;
+    renewBroadcast(code: string): Promise<boolean>;
     signedPresence(code: string, body: {
         id: string;
-        joined: boolean;
+        joined: boolean | 'broadcast';
         time: number;
         signature: string;
     }): Promise<{

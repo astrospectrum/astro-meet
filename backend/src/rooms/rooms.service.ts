@@ -257,9 +257,13 @@ export class RoomsService {
     return changed;
   }
 
-  async signedPresence(code: string, body: {id:string; joined:boolean; time:number; signature:string}) {
+  renewBroadcast(code: string) {
+    return this.roomsRepo.renewBroadcast(this.validateCode(code));
+  }
+
+  async signedPresence(code: string, body: {id:string; joined:boolean | 'broadcast'; time:number; signature:string}) {
     if (!body || typeof body.id !== 'string' || !/^[\w-]{1,64}$/.test(body.id) ||
-        typeof body.joined !== 'boolean' || !Number.isSafeInteger(body.time) ||
+        (typeof body.joined !== 'boolean' && body.joined !== 'broadcast') || !Number.isSafeInteger(body.time) ||
         Math.abs(Date.now() - body.time) > 30_000 || typeof body.signature !== 'string') {
       throw new UnauthorizedException();
     }
@@ -269,6 +273,7 @@ export class RoomsService {
     if (received.length !== expected.length || !crypto.timingSafeEqual(received, expected)) {
       throw new UnauthorizedException();
     }
+    if (body.joined === 'broadcast') return {changed: await this.renewBroadcast(code)};
     return {changed: await this.presence(this.validateCode(code), body.id, body.joined)};
   }
 

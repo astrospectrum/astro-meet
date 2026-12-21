@@ -85,6 +85,52 @@ let SignalingGateway = class SignalingGateway {
             }
         };
         socket.join(channel);
+        if (type === 'broadcast' && host) {
+            const end = () => {
+                io.to(channel).emit('ended');
+                io.in(channel).disconnectSockets(true);
+            };
+            const heartbeat = async () => {
+                try {
+                    if (!await this.rooms.renewBroadcast(room) && socket.connected)
+                        end();
+                }
+                catch {
+                    console.warn('Could not refresh broadcast presence');
+                }
+            };
+            void heartbeat();
+            const timer = setInterval(heartbeat, 10_000);
+            socket.once('disconnect', () => {
+                clearInterval(timer);
+                setTimeout(async () => {
+                    if (!members().length || members().some(peer => peer.data.claims.host))
+                        return;
+                    try {
+                        if (!await this.rooms.isLive(room))
+                            end();
+                    }
+                    catch {
+                        console.warn('Could not check broadcast expiry');
+                    }
+                }, 31_000).unref();
+            });
+        }
+        let lastStart = 0;
+        let speaking = false;
+        socket.on('speaking', active => {
+            if (!socket.connected || !claims.canPublish || typeof active !== 'boolean')
+                return;
+            if (active) {
+                if (socket.data.muted || Date.now() - lastStart < 250)
+                    return;
+                lastStart = Date.now();
+            }
+            else if (!speaking)
+                return;
+            speaking = active;
+            socket.to(channel).emit('speaker', { id: sfu ? 'host' : socket.id, active });
+        });
         let recent = [];
         socket.on('social', payload => {
             if (!socket.connected || !payload || typeof payload.text !== 'string')
@@ -109,6 +155,8 @@ let SignalingGateway = class SignalingGateway {
         });
         roster();
         socket.on('disconnect', () => {
+            if (speaking)
+                socket.to(channel).emit('speaker', { id: sfu ? 'host' : socket.id, active: false });
             roster();
             if (!sfu)
                 socket.to(channel).emit('peer-left', { socketId: socket.id });

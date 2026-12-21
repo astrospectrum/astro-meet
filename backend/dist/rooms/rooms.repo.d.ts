@@ -22,6 +22,7 @@ export declare class RoomsRepo {
     findLiveByCode(code: string): Promise<LiveRoomWithHost | undefined>;
     presence(code: string, id: string, joined: boolean): Promise<boolean>;
     expireCall(code: string): Promise<void>;
+    renewBroadcast(code: string): Promise<boolean>;
     listLiveBroadcasts(limit: number, offset: number): Promise<BroadcastListItem[]>;
     endRoomByCode(code: string): Promise<void>;
 }

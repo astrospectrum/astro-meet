@@ -76,6 +76,13 @@ For the smart control checks, keep `TEST_SPEECH` set and export `TEST_FACE` with
 
 Run `TEST_NO_MODELS=1 node backend/test/studio.cjs sfu` to verify the viewer still receives audio and video when both model downloads fail.
 
+For the isolated broadcast expiry test, build the backend and install the signaling package as above. The test runs both signaling servers against an in-memory PostgreSQL database.
+
+```sh
+npm install --prefix backend/test --no-save @electric-sql/pglite@0.6.3
+node backend/test/expiry.cjs
+```
+
 ## 1. Configure Environment
 
 Create `backend/.env` from `backend/.env.example`:
@@ -136,7 +143,9 @@ npm start
 
 ## Architecture and limits
 
-Join codes accept eight letters or digits, with the dash inserted automatically. Private calls expire after 30 seconds with no connected participants, including newly created calls that nobody enters. A signaling connection before the deadline cancels expiry. Broadcasts have no empty-room timeout. Apply the database migrations before deploying both the API and signaling service. Both services must share the same `SIGNALING_SECRET`.
+Join codes accept eight letters or digits, with the dash inserted automatically. Private calls expire after 30 seconds with no connected participants, including newly created calls that nobody enters. A signaling connection before the deadline cancels expiry.
+
+A broadcast expires 30 seconds after the last host heartbeat. The signaling server renews it every 10 seconds while the host is connected, even with zero viewers. On Air refreshes every 10 seconds while visible. Existing broadcasts without a heartbeat expire 30 seconds after creation. Deploy the API and signaling changes together between broadcasts. Apply the database migrations before deploying both the API and signaling service. Both services must share the same `SIGNALING_SECRET`.
 
 Private calls use WebRTC mesh with a four-connection limit including the host. The host can mute a microphone (the participant can unmute), remove a connection, leave, or end the call for everyone. Removal allows a fresh join. In broadcasts the viewers only receive media, so hosts can pause or restore audio for individual viewers. Screen sharing replaces camera video and keeps the microphone. It requires localhost or HTTPS and browser capture support.
 

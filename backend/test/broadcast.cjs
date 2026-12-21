@@ -12,7 +12,7 @@ const source = buildSync({entryPoints:[require.resolve('../../frontend/src/app/c
   bundle:true,platform:'node',write:false}).outputFiles[0].text;
 const client = new Function('module','require',source + '\nreturn module.exports;')({},require);
 process.env.SIGNALING_SECRET = require('crypto').randomBytes(32).toString('hex');
-const rooms = new RoomsService({findLiveByCode:async code=>({code,host_id:'host',type:'broadcast'})});
+const rooms = new RoomsService({renewBroadcast:async()=>true,findLiveByCode:async code=>({code,host_id:'host',type:'broadcast'})});
 const gateway = new SignalingGateway(rooms);
 const server = require('http').createServer();
 gateway.attach(server,'http://localhost:4200');

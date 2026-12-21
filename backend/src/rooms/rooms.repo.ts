@@ -20,6 +20,12 @@ export interface BroadcastListItem {
   createdAt: Date;
 }
 
+// Reuse the existing deadline column. Legacy broadcasts never had a deadline.
+const broadcastDeadline = sql`coalesce(rooms.call_expires_at, rooms.created_at + interval '30 seconds')`;
+const liveDeadline = sql<boolean>`case when rooms.type = 'broadcast'
+  then ${broadcastDeadline} > now()
+  else rooms.call_expires_at is null or rooms.call_expires_at > now() end`;
+
 @Injectable()
 export class RoomsRepo {
   constructor(@Inject(KYSELY_DB) private readonly db: Kysely<Database>) {}
@@ -27,7 +33,7 @@ export class RoomsRepo {
   async createRoom(input: CreateRoomInput): Promise<RoomRecord> {
     return this.db
       .insertInto('rooms')
-      .values({...input, call_expires_at: input.type === 'call' ? sql<Date>`now() + interval '30 seconds'` : null})
+      .values({...input, call_expires_at: sql<Date>`now() + interval '30 seconds'`})
       .returningAll()
       .executeTakeFirstOrThrow();
   }
@@ -48,7 +54,7 @@ export class RoomsRepo {
       ])
       .where('rooms.code', '=', code)
       .where('rooms.is_live', '=', true)
-      .where(sql<boolean>`(rooms.call_expires_at is null or rooms.call_expires_at > now())`)
+      .where(liveDeadline)
       .executeTakeFirst();
   }
 
@@ -74,10 +80,20 @@ export class RoomsRepo {
       and cardinality(call_members) = 0`.execute(this.db);
   }
 
+  async renewBroadcast(code: string): Promise<boolean> {
+    const result = await sql`update rooms set call_expires_at = now() + interval '30 seconds'
+      where code = ${code} and type = 'broadcast' and is_live
+      and ${broadcastDeadline} > now()`.execute(this.db);
+    return result.numAffectedRows === 1n;
+  }
+
   async listLiveBroadcasts(
     limit: number,
     offset: number,
   ): Promise<BroadcastListItem[]> {
+    // Finalize abandoned rows even after a restart or a missed disconnect.
+    await sql`update rooms set is_live = false where type = 'broadcast'
+      and is_live and ${broadcastDeadline} <= now()`.execute(this.db);
     return this.db
       .selectFrom('rooms')
       .innerJoin('users', 'users.id', 'rooms.host_id')
@@ -89,6 +105,7 @@ export class RoomsRepo {
       ])
       .where('rooms.is_live', '=', true)
       .where('rooms.type', '=', 'broadcast')
+      .where(liveDeadline)
       .orderBy('rooms.created_at', 'desc')
       .limit(limit)
       .offset(offset)
