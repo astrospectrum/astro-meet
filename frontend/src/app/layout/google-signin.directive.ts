@@ -15,6 +15,7 @@ import { AuthService } from '../core/auth.service';
 interface GoogleAccountsId {
   initialize: (config: {
     client_id: string;
+    use_fedcm_for_button: boolean;
     callback: (response: { credential?: string }) => void;
   }) => void;
   renderButton: (
@@ -41,6 +42,7 @@ interface GoogleWindow extends Window {
   standalone: true,
 })
 export class GoogleSignInDirective implements AfterViewInit {
+  private static initialized?: GoogleAccountsId;
   readonly width = input<number>(210);
 
   private readonly el = inject<ElementRef<HTMLElement>>(ElementRef);
@@ -87,16 +89,19 @@ export class GoogleSignInDirective implements AfterViewInit {
       rendered = true;
       cleanup();
 
-      idApi.initialize({
-        client_id: clientId,
-        callback: (response) => {
-          if (response.credential) {
-            this.ngZone.run(() => {
-              void this.auth.signInWithGoogle(response.credential!);
-            });
-          }
-        },
-      });
+      // Google shares one configuration across all buttons on the page.
+      if (GoogleSignInDirective.initialized !== idApi) {
+        const zone = this.ngZone;
+        const auth = this.auth;
+        idApi.initialize({
+          client_id: clientId,
+          use_fedcm_for_button: true,
+          callback: ({ credential }) => {
+            if (credential) zone.run(() => void auth.signInWithGoogle(credential));
+          },
+        });
+        GoogleSignInDirective.initialized = idApi;
+      }
 
       this.el.nativeElement.innerHTML = '';
       idApi.renderButton(this.el.nativeElement, {
