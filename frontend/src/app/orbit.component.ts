@@ -13,7 +13,7 @@ export class OrbitComponent implements AfterViewInit, OnDestroy {
   ngAfterViewInit() {
     const canvas = this.art().nativeElement;
     const ctx = canvas.getContext('2d')!;
-    // Cache a lit cross-section. Depth-sorted slices give the knot its ribbed surface.
+
     const slice = document.createElement('canvas');
     slice.width = slice.height = 310;
     const brush = slice.getContext('2d')!;

@@ -89,7 +89,6 @@ export class GoogleSignInDirective implements AfterViewInit {
       rendered = true;
       cleanup();
 
-      // Google shares one configuration across all buttons on the page.
       if (GoogleSignInDirective.initialized !== idApi) {
         const zone = this.ngZone;
         const auth = this.auth;

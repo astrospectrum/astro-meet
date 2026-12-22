@@ -4,7 +4,6 @@ export interface IceServer {
   credential?: string;
 }
 
-// Local and Vercel broadcasts use the same Cloudflare adapter.
 export function useSfu(type: 'call' | 'broadcast'): boolean {
   return (
     type === 'broadcast' &&
@@ -51,7 +50,6 @@ export async function iceServers(): Promise<IceServer[]> {
       });
       if (hasRelay) return servers;
     } catch {
-      // Never log provider payloads or credentials.
     }
   }
   console.warn('Cloudflare TURN unavailable. Falling back to STUN only.');

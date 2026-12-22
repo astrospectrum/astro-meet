@@ -97,8 +97,6 @@ export class RoomsService {
     return this.connectionDetails(room, user, callHostKey);
   }
 
-  // Only the create response gives the caller this proof. A shared login or
-  // an invite link alone must never grant another tab call moderation rights.
   private callHostKey(room: Pick<LiveRoomWithHost, 'id' | 'code' | 'host_id'>): string {
     return crypto.createHmac('sha256', this.signalingSecret)
       .update(JSON.stringify(['call-host-v1', room.id, room.code, room.host_id]))
@@ -113,8 +111,6 @@ export class RoomsService {
     return Buffer.byteLength(key) === expected.length && crypto.timingSafeEqual(Buffer.from(key), expected);
   }
 
-  // Create and join must agree on the role and media mode in both the
-  // browser response and the signed claims checked by the signaling server.
   private async connectionDetails(room: LiveRoomWithHost, user?: PublicUser, callHostKey?: unknown): Promise<JoinRoomResult> {
     const host = this.isHost(room, user, callHostKey);
     const sfu = useSfu(room.type);
@@ -212,7 +208,7 @@ export class RoomsService {
   }
 
   private scheduleExpiry(code: string) {
-    // The SQL deadline also blocks joins if a serverless timer never runs.
+
     setTimeout(() => {
       void this.roomsRepo.expireCall(code).catch(() => console.warn('Could not finalize call expiry'));
     }, 30_000).unref();

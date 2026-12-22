@@ -17,8 +17,6 @@ export class ApiService {
   private creator?: { code: string; key: string };
 
   constructor() {
-    // Keep the key out of invite URLs and storage while active. Opening a tab
-    // can copy sessionStorage from its opener. Only restore on a page reload.
     const slot = 'astro.callCreator';
     try {
       const saved = sessionStorage.getItem(slot);

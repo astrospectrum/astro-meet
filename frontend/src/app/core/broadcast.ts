@@ -1,6 +1,5 @@
 import type { Socket } from 'socket.io-client';
 
-// Cloudflare's HTTP API exchanges complete descriptions instead of trickled candidates.
 async function localDescription(pc: RTCPeerConnection, description: RTCSessionDescriptionInit) {
   await pc.setLocalDescription(description);
   if (pc.iceGatheringState !== 'complete')

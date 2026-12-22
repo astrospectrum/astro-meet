@@ -50,7 +50,6 @@ export class CameraEnhancer {
         this.detector.setOptions({ model: 'short', minDetectionConfidence: 0.55 });
         this.detector.onResults(({ detections }) => {
           if (this.closed || !this.framing()) return;
-          // Keep a wide shot when multiple people are in front of one camera.
           if (detections.length === 1) {
             this.face = detections[0].boundingBox;
             this.lastSeen = performance.now();
@@ -102,7 +101,6 @@ export class CameraEnhancer {
       sh = cam.videoHeight;
     const fullWidth = Math.min(sw, sh * aspect),
       fullHeight = fullWidth / aspect;
-    // Leave room to pan to an off-centre face without cutting off the chin.
     let zoom = 1;
     if (f) {
       const edge = Math.max(0.1, Math.min(f.xCenter, 1 - f.xCenter));

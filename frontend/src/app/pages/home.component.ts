@@ -91,7 +91,6 @@ export class HomeComponent {
     const clean = (text: string) => text.toLowerCase().replace(/[^a-z0-9]/g, '');
     let digits = clean(input.value).slice(0, 8);
     let position = clean(input.value.slice(0, input.selectionStart ?? input.value.length)).length;
-    // Backspacing over the automatic separator should erase the preceding character.
     if ((event as InputEvent).inputType === 'deleteContentBackward' &&
         this.roomCode().includes('-') && !input.value.includes('-') && position === 4 &&
         digits === clean(this.roomCode())) {

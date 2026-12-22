@@ -1,4 +1,3 @@
-// The gateway owns every session ID. Browsers can only subscribe to their room's host.
 async function request(path, body, method = 'POST') {
   const app = process.env.CLOUDFLARE_SFU_APP_ID?.trim();
   const token = process.env.CLOUDFLARE_SFU_API_TOKEN?.trim();
@@ -49,7 +48,6 @@ function join(socket, members) {
   if (!host) {
     socket.emit('sources', !!publisher());
     socket.data.setAudio = async () => {
-      // Replace the subscription with one containing only permitted tracks.
       revision++;
       await close();
       socket.emit('sources', !!publisher());

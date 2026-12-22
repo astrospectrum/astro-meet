@@ -31,7 +31,6 @@ async function broadcastLive(room) {
   return (await response.json()).live;
 }
 
-// Vercel runs signaling separately, so room operations cross the HTTP boundary.
 require('./rooms').attach(io, {
   presence,
   renewBroadcast: (room, socketId) => presence(room, socketId, 'broadcast'),

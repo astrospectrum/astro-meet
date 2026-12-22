@@ -16,7 +16,6 @@ function validateSignalingToken(token, secret) {
     if (
       !['call', 'broadcast'].includes(claims.type) ||
       typeof claims.host !== 'boolean' ||
-      // Older tokens granted host to every tab sharing the creator's login.
       (claims.type === 'call' && claims.host && claims.callCreator !== true) ||
       typeof claims.sfu !== 'boolean' ||
       (claims.sfu && claims.type !== 'broadcast') ||
@@ -40,7 +39,6 @@ function end(io, code) {
   io.in(channel).disconnectSockets(true);
 }
 
-// Nest supplies RoomsService directly. On Vercel, server.js supplies an HTTP adapter.
 function attach(io, rooms) {
   const gateway = new RoomGateway(io, rooms);
   io.use(async (socket, next) => {
@@ -115,7 +113,6 @@ class RoomGateway {
     });
 
     if (sfu) {
-      // Both local development and the Vercel signal service use this adapter.
       require('./cloudflare').join(socket, members);
     } else {
       this.connectPeers(socket, channel, claims, others);
@@ -134,7 +131,6 @@ class RoomGateway {
     const timer = setInterval(heartbeat, 10_000);
     socket.once('disconnect', () => {
       clearInterval(timer);
-      // Viewers cannot keep a broadcast alive. Allow a host to reconnect.
       setTimeout(async () => {
         if (!members().length || members().some((peer) => peer.data.claims.host)) return;
         try {
@@ -149,7 +145,6 @@ class RoomGateway {
   bindActivity(socket, channel, claims) {
     const io = this.io;
     const { sfu, host } = claims;
-    // Relay only a publisher's own speaking state. Clients expire missed stops.
     let lastStart = 0;
     let speaking = false;
     socket.on('speaking', (active) => {

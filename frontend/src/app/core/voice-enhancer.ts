@@ -1,7 +1,6 @@
 import { signal } from '@angular/core';
 import type { RnnoiseWorkletNode } from '@sapphi-red/web-noise-suppressor';
 
-// The shared audio bus bypasses this chain completely.
 export class VoiceEnhancer {
   readonly state = signal<'Loading' | 'On' | 'Off' | 'Unavailable'>('Loading');
   readonly speaking = signal(false);

@@ -1,5 +1,3 @@
-// The API and the standalone Socket.IO service must agree on one trusted
-// browser origin. Never derive it from a request's Origin or Host header.
 function frontendOrigin(env = process.env) {
   const value = env.FRONTEND_URL?.trim();
   const configured = value ? new URL(value) : null;
@@ -7,8 +5,6 @@ function frontendOrigin(env = process.env) {
   const local = ['localhost', '127.0.0.1', '[::1]'].includes(configured?.hostname);
 
   if (hosted && (!configured || local)) {
-    // Production aliases are stable across deployments. Never point a preview
-    // at production just because Vercel exposes the production URL there too.
     const domain = env.VERCEL_ENV === 'production' ? env.VERCEL_PROJECT_PRODUCTION_URL : env.VERCEL_URL;
     if (!domain) throw new Error('Set FRONTEND_URL to the public HTTPS origin of this deployment');
     return new URL('https://' + domain).origin;

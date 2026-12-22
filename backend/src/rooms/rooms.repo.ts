@@ -20,7 +20,6 @@ export interface BroadcastListItem {
   createdAt: Date;
 }
 
-// Reuse the existing deadline column. Legacy broadcasts never had a deadline.
 const broadcastDeadline = sql`coalesce(rooms.call_expires_at, rooms.created_at + interval '30 seconds')`;
 const liveDeadline = sql<boolean>`case when rooms.type = 'broadcast'
   then ${broadcastDeadline} > now()
@@ -58,7 +57,6 @@ export class RoomsRepo {
       .executeTakeFirst();
   }
 
-  // Serialize changes on the room row, even across different signaling processes.
   async presence(code: string, id: string, joined: boolean): Promise<boolean> {
     const result = joined
       ? await sql`update rooms set call_expires_at = null,
@@ -88,8 +86,6 @@ export class RoomsRepo {
   }
 
   async listLiveBroadcasts(limit: number, offset: number): Promise<BroadcastListItem[]> {
-    // One database round trip. Both operations see the same snapshot, so the
-    // SELECT still filters deadlines even when cleanup handles an expired row.
     return this.db
       .with('expired', (db) =>
         db

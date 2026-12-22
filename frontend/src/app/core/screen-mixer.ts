@@ -17,7 +17,6 @@ function source(track: MediaStreamTrack) {
   return video;
 }
 
-// Compose once on the publisher so every receiver gets the same layout.
 export class ScreenMixer {
   readonly scene = signal<Scene>('Camera');
   readonly shape = signal('Rectangle');
