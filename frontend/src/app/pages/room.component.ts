@@ -439,7 +439,7 @@ export class RoomComponent {
     }
     this.switching.set(true);
     try {
-      const display = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: true });
+      const display = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: true }); 
       await this.zone.runOutsideAngular(() => mixer.share(display, scene));
     } catch (error) {
       mixer.release();
@@ -610,13 +610,13 @@ export class RoomComponent {
     this.isHost.set(res.host);
     this.iceServers = res.iceServers;
     const endpoint = res.signalingUrl || env.apiUrl.replace(/\/api$/, '') || window.location.origin;
-    if (res.room.type === 'broadcast' && res.host && !this.localStream) {
+    if (res.room.type === 'broadcast' && res.host && !this.localStream) { 
       this.mediaStatus.set('Camera and microphone unavailable');
       this.mediaError.set('Allow camera and microphone access, then refresh to start broadcasting.');
       this.loading.set(false);
       return;
     }
-    if (res.sfu && res.room.type === 'broadcast') {
+    if (res.sfu && res.room.type === 'broadcast') { 
       const { broadcast } = await import('../core/broadcast');
       if (version !== this.generation) return;
       const socket = io(endpoint, {
@@ -625,8 +625,8 @@ export class RoomComponent {
         autoConnect: false,
         auth: { token: res.signalingToken },
       });
-      this.bindRoom(socket);
-      this.stopBroadcast = broadcast(
+      this.bindRoom(socket); 
+      this.stopBroadcast = broadcast( 
         socket,
         this.outgoing ?? null,
         (stream) => {
@@ -642,13 +642,13 @@ export class RoomComponent {
       this.loading.set(false);
       return;
     }
-    const socket = io(endpoint, {
+    const socket = io(endpoint, { 
       path: '/signal',
       transports: ['websocket'],
       autoConnect: false,
       auth: { token: res.signalingToken },
     });
-    this.bindRoom(socket);
+    this.bindRoom(socket); 
     const failed = () => {
       if (socket === this.socket) this.mediaError.set('Could not negotiate media. Please rejoin.');
     };
@@ -667,7 +667,7 @@ export class RoomComponent {
   }
   private async openMedia(version: number): Promise<void> {
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({
+      const stream = await navigator.mediaDevices.getUserMedia({ 
         video: {
           width: { ideal: 1280 },
           height: { ideal: 720 },

@@ -27,7 +27,7 @@ export class AuthGuard implements CanActivate {
   }
 }
 
-@Injectable()
+@Injectable() 
 export class OptionalAuthGuard implements CanActivate {
   constructor(private readonly authService: AuthService) {}
 

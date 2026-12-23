@@ -40,7 +40,7 @@ export class CameraEnhancer {
     this.sample.height = 30;
   }
 
-  private async detect(cam: HTMLVideoElement) {
+  private async detect(cam: HTMLVideoElement) { 
     this.busy = true;
     try {
       if (!this.detector) {
@@ -71,7 +71,7 @@ export class CameraEnhancer {
     }
   }
 
-  private exposure(cam: HTMLVideoElement, face?: NormalizedRect) {
+  private exposure(cam: HTMLVideoElement, face?: NormalizedRect) { 
     const w = cam.videoWidth,
       h = cam.videoHeight;
     const fw = face?.width ?? 0.64,

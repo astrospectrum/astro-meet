@@ -30,7 +30,7 @@ export class VoiceEnhancer {
     void this.prepare();
   }
 
-  private async prepare() {
+  private async prepare() { 
     try {
       if (this.audio.sampleRate !== 48000 || !this.audio.audioWorklet) throw Error('Worklet unavailable');
       const { loadRnnoise, RnnoiseWorkletNode } = await import('@sapphi-red/web-noise-suppressor');
@@ -67,7 +67,7 @@ export class VoiceEnhancer {
     this.state.set(on ? 'On' : 'Off');
   }
 
-  private sample() {
+  private sample() { 
     const now = performance.now();
     this.meter.getFloatTimeDomainData(this.samples);
     let energy = 0;
