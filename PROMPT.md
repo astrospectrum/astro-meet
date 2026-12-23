@@ -213,7 +213,7 @@ LIVEKIT_API_KEY=your-livekit-api-key
 LIVEKIT_API_SECRET=your-livekit-api-secret
 FRONTEND_URL=http://localhost:4200
 PORT=3000
-NODE_ENV=development
+NODE_ENV=development 
 ```
 
 Also provide exact terminal commands in a brief `README.md` to:
