@@ -1,28 +1,22 @@
 import { Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { OrbitComponent } from '../../orbit.component';
 
 @Component({
   selector: 'app-landing',
-  imports: [RouterLink, OrbitComponent],
+  imports: [RouterLink],
   template: `
     <div class="wrap">
       <main class="hero">
-        <section>
-          <small><i class="dot"></i> Video calls & live broadcasts</small>
-          <h1>Meet in<br><em>orbit.</em></h1>
-          <p>Private video calls and public broadcasts.<br>One link brings everyone together.</p>
+        <h1>Meet in <em>orbit.<i aria-hidden="true"></i></em></h1>
+        <div class="intro">
+          <p>Private video calls and live broadcasts.<br>One link brings everyone together.</p>
           <div class="actions">
             <a class="pill blue" routerLink="/app">Get started <span>↗</span></a>
             <a class="textlink" routerLink="/app" fragment="join">Join with a code</a>
           </div>
-        </section>
-        <div class="sculpture" aria-hidden="true">
-          <astro-orbit/>
-          <div class="ellipse"></div><b class="spark"></b><b class="spark mini"></b>
         </div>
       </main>
-      <div class="strip"><a href="#explore">↓ &nbsp; Scroll to explore</a><span>01 / 02</span><span>Fig. 01 &nbsp; — &nbsp; The orbital knot</span></div>
+      <div class="strip"><a href="#explore">↓ &nbsp; How it works</a><span>01 / 02</span></div>
     </div>
     <section id="explore">
       <div class="wrap">

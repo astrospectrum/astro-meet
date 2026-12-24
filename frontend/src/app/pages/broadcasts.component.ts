@@ -1,5 +1,4 @@
 import { ThemeService } from '../core/theme.service';
-import { OrbitComponent } from '../orbit.component';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -19,7 +18,7 @@ const PAGE_SIZE = 20;
 
 @Component({
   selector: 'app-broadcasts',
-  imports: [RouterLink, OrbitComponent],
+  imports: [RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <main class="wrap desk">
@@ -42,8 +41,6 @@ const PAGE_SIZE = 20;
             <div><h2>{{offset() ? 'End of the list.' : 'No live broadcasts'}}</h2>
             <p>{{offset() ? 'Go back to see earlier broadcasts.' : 'Check back later or start your own.'}}</p>
             <a class="pill blue" routerLink="/app">Go to home</a></div>
-
-            @if(theme.orbit()){<astro-orbit/>}
           </section>
         }
         @if(offset() || hasMore()){
